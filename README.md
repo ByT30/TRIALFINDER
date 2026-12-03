@@ -1,4 +1,4 @@
-# Mutation Finder v0.6
+# Mutation Finder v0.7
 
 Applicazione web locale per cercare su ClinicalTrials.gov studi che menzionano i geni e le varianti inseriti dall'utente.
 
@@ -19,7 +19,7 @@ I risultati mantengono le corrispondenze testuali gene-level e variante-specific
 
 ## Colonne dei risultati
 
-Matching, Gene, Variante cDNA, Variante aminoacidica, NCT ID, Titolo, Stato (IT), Fase, Tipologia studio, Patologie, Interventi, Variante esatta nei criteri, Gene nei criteri, Paesi dei centri, Città dei centri, Centri (max 10), Ultimo aggiornamento, URL.
+Matching, Gene, Variante cDNA, NCT ID, Patologie (quinta colonna), Titolo, Stato (IT), Fase, Interventi, Variante esatta nei criteri, Gene nei criteri, Città dei centri, Centri (max 10), Ultimo aggiornamento, URL. Non vengono mostrate le colonne Variante aminoacidica, Tipologia studio e Paesi dei centri.
 
 Le colonne relative a classificazione, ESCAT, VAF, sponsor, aree testuali ed estratti non vengono mostrate nei risultati. La colonna “Centri” riporta i nomi delle prime 10 strutture; “Città dei centri” riporta le rispettive città nello stesso ordine (una città può comparire più volte se ci sono più centri nella stessa sede geografica).
 
@@ -40,6 +40,7 @@ L'applicazione si apre nel browser su `http://localhost:8501`. Per arrestarla, t
 
 - Ricerca via ClinicalTrials.gov API v2, con paginazione su `nextPageToken`.
 - Le query inviate al registro contengono i simboli genici; le varianti cDNA/proteiche vengono confrontate localmente.
+- La query inviata a ClinicalTrials.gov usa il simbolo del gene. Dopo il recupero dei record, il matching locale controlla sia la notazione HGVS cDNA (`c.`) sia quella proteica (`p.`), incluse alcune conversioni tra codici aminoacidici a tre e una lettera. La notazione proteica resta quindi utilizzata per il matching anche se non viene mostrata nella tabella dei risultati.
 - Il motore fa matching testuale; non interpreta il contesto biologico.
 - Il registro può avere informazioni di sede/stato non aggiornate in tempo reale. Verificare sempre la pagina NCT e contattare il centro italiano.
 - La connessione live va verificata nell'ambiente in cui viene eseguita l'applicazione.

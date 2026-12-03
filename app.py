@@ -12,7 +12,7 @@ from mutation_finder_core import OPEN_STATUSES, result_rows_for_export, search_m
 
 st.set_page_config(page_title="Mutation Finder", page_icon="🧬", layout="wide")
 
-st.title("Mutation Finder v0.6")
+st.title("Mutation Finder v0.7")
 st.caption("Ricerca di trial interventional con almeno un centro in Italia su ClinicalTrials.gov")
 
 with st.expander("Come funziona il matching", expanded=False):
@@ -149,11 +149,14 @@ if results is not None and summary is not None:
     if results:
         flat = result_rows_for_export(results)
         display = pd.DataFrame(flat)
+        # Keep one input notation column (cDNA); the protein notation remains
+        # available internally for local exact-variant matching.
+        # Patologie is intentionally the fifth column, as requested.
         preferred = [
-            "Matching", "Gene", "Variante cDNA", "Variante aminoacidica", "NCT ID", "Titolo",
-            "Stato (IT)", "Fase", "Tipologia studio", "Patologie", "Interventi",
-            "Variante esatta nei criteri", "Gene nei criteri", "Paesi dei centri",
-            "Città dei centri", "Centri (max 10)", "Ultimo aggiornamento", "URL",
+            "Matching", "Gene", "Variante cDNA", "NCT ID", "Patologie", "Titolo",
+            "Stato (IT)", "Fase", "Interventi", "Variante esatta nei criteri",
+            "Gene nei criteri", "Città dei centri", "Centri (max 10)",
+            "Ultimo aggiornamento", "URL",
         ]
         cols = [c for c in preferred if c in display.columns]
         # Keep the browser responsive when gene-level searches return many rows.
