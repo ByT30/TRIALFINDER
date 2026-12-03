@@ -1,4 +1,4 @@
-# Mutation Finder v0.7
+# Mutation Finder v0.9
 
 Applicazione web locale per cercare su ClinicalTrials.gov studi che menzionano i geni e le varianti inseriti dall'utente.
 
@@ -6,12 +6,12 @@ Applicazione web locale per cercare su ClinicalTrials.gov studi che menzionano i
 
 - **Paese:** almeno una sede in Italia. Nel report vengono visualizzate esclusivamente le sedi italiane, con una colonna dedicata alle città.
 - **Tipologia:** `INTERVENTIONAL`. Gli studi `OBSERVATIONAL` ed `EXPANDED_ACCESS` sono esclusi.
-- **Stato:** `RECRUITING`, `NOT_YET_RECRUITING`, `ENROLLING_BY_INVITATION`, `ACTIVE_NOT_RECRUITING`, `SUSPENDED`. `SUSPENDED` viene incluso ma è segnalato come temporaneamente sospeso. `COMPLETED`, `TERMINATED`, `WITHDRAWN` e `UNKNOWN` sono esclusi.
+- **Stato:** selezionabile dall'interfaccia tramite cinque checkbox: `RECRUITING`, `NOT_YET_RECRUITING`, `ENROLLING_BY_INVITATION`, `ACTIVE_NOT_RECRUITING`, `SUSPENDED`. Tutti sono selezionati per impostazione iniziale; l'utente può includerne uno o più. Gli studi con stato `COMPLETED`, `TERMINATED`, `WITHDRAWN` e `UNKNOWN` non vengono cercati.
 - **Ambito:** pan-tumorale; nessun filtro per istologia o plausibilità biologica.
 
 ## Matching
 
-- **Variante esatta:** una nomenclatura HGVS cDNA/proteica compare nel testo vicino al gene.
+- **Variante esatta:** la nomenclatura cDNA (`c.`), la forma proteica HGVS a tre lettere (`p.Arg1534Ter`), la sua conversione a una lettera (`p.R1534*`) e la forma abbreviata tra parentesi (`R1534*`) sono termini separati. Le parentesi non fanno parte dei termini di ricerca. Ciascun termine viene confrontato localmente con il testo del trial e deve comparire vicino al gene.
 - **Gene-level:** il simbolo del gene compare nel testo del record.
 - **TMB-H e biomarker-level:** non sono ricercati in questa versione; le righe TMB-H vengono escluse dall'input normalizzato.
 
@@ -39,8 +39,10 @@ L'applicazione si apre nel browser su `http://localhost:8501`. Per arrestarla, t
 ## Limiti tecnici
 
 - Ricerca via ClinicalTrials.gov API v2, con paginazione su `nextPageToken`.
+- Gli stati da includere si scelgono in Impostazioni con cinque checkbox; modificare la selezione cancella i risultati precedenti per evitare di mostrare risultati calcolati con filtri diversi.
+- La tabella mostra 20 righe per pagina; il selettore della pagina è compatto e allineato a sinistra. Le esportazioni Excel e CSV contengono tutti i risultati.
 - Le query inviate al registro contengono i simboli genici; le varianti cDNA/proteiche vengono confrontate localmente.
-- La query inviata a ClinicalTrials.gov usa il simbolo del gene. Dopo il recupero dei record, il matching locale controlla sia la notazione HGVS cDNA (`c.`) sia quella proteica (`p.`), incluse alcune conversioni tra codici aminoacidici a tre e una lettera. La notazione proteica resta quindi utilizzata per il matching anche se non viene mostrata nella tabella dei risultati.
+- La query inviata a ClinicalTrials.gov usa il simbolo del gene. Dopo il recupero dei record, il matching locale controlla separatamente la notazione HGVS cDNA (`c.`), la notazione proteica (`p.`), le conversioni tra codici aminoacidici a tre e una lettera e le forme abbreviate riportate tra parentesi nell’input. Per esempio, da `p.Arg1534Ter (R1534*)` vengono generati i termini `p.Arg1534Ter`, `p.R1534*` e `R1534*`. Le parentesi non vengono mai incluse nei termini. La notazione proteica resta utilizzata per il matching anche se non viene mostrata nella tabella dei risultati.
 - Il motore fa matching testuale; non interpreta il contesto biologico.
 - Il registro può avere informazioni di sede/stato non aggiornate in tempo reale. Verificare sempre la pagina NCT e contattare il centro italiano.
 - La connessione live va verificata nell'ambiente in cui viene eseguita l'applicazione.

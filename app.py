@@ -12,13 +12,13 @@ from mutation_finder_core import OPEN_STATUSES, result_rows_for_export, search_m
 
 st.set_page_config(page_title="Mutation Finder", page_icon="🧬", layout="wide")
 
-st.title("Mutation Finder v0.7")
+st.title("Mutation Finder v0.9")
 st.caption("Ricerca di trial interventional con almeno un centro in Italia su ClinicalTrials.gov")
 
 with st.expander("Come funziona il matching", expanded=False):
     st.markdown(
         """
-        - **Variante esatta**: la variante HGVS con prefisso `c.` o `p.` compare vicino al gene nello stesso campo testuale.
+        - **Variante esatta**: la variante cDNA (`c.`), la variante proteica HGVS (`p.`) e le eventuali forme abbreviate tra parentesi (ad es. `R1534*`) vengono cercate come termini separati, senza includere le parentesi. Il termine deve comparire vicino al gene nello stesso campo testuale.
         - **Gene-level**: il gene compare in titolo, criteri, descrizione, sintesi, patologie o interventi, senza una variante esatta.
 
         La ricerca è **pan-tumorale**, ma limitata a studi **INTERVENTIONAL** con almeno una sede in **Italia**.
@@ -65,7 +65,7 @@ if pasted_text.strip():
         if input_mode == "gene_list":
             st.info("Riconosciuta una lista di geni: il sistema eseguirà il matching gene-level. Per cercare varianti esatte, incolla anche le colonne cDNA e aminoacidica.")
         else:
-            st.success("Riconosciuta una tabella molecolare con intestazioni: saranno cercati sia i geni sia le varianti cDNA/proteiche.")
+            st.success("Riconosciuta una tabella molecolare con intestazioni: saranno cercati i geni e, localmente, le varianti cDNA, proteiche e le forme abbreviate riportate tra parentesi.")
 
         display_input = input_df.rename(columns={
             "gene": "Gene", "cdna": "Variante cDNA", "protein": "Variante aminoacidica",
@@ -76,20 +76,37 @@ if pasted_text.strip():
         st.error(str(exc))
 
 st.subheader("2. Impostazioni")
-st.info(
-    "Filtri fissi: **Paese dei centri = Italia** e **Study type = INTERVENTIONAL**. "
-    "Sono inclusi tutti gli studi non conclusi: **Recruiting**, **Not yet recruiting**, "
-    "**Enrolling by invitation**, **Active, not recruiting** e **Suspended**. "
-    "Sono esclusi **Completed**, **Terminated**, **Withdrawn** e **Unknown**. "
-    "Gli studi sospesi vengono mantenuti ma identificati come temporaneamente sospesi."
-)
-st.caption(
-    "La ricerca segue automaticamente tutte le pagine restituite da ClinicalTrials.gov: "
-    "non c'è più un limite artificiale di pagine per gene. I record vengono elaborati a blocchi "
-    "e la tabella dei risultati è visualizzata a pagine per evitare di bloccare il browser."
-)
+st.markdown("**Stati dello studio da includere**")
+status_labels = {
+    "RECRUITING": "Recruiting",
+    "NOT_YET_RECRUITING": "Not yet recruiting",
+    "ENROLLING_BY_INVITATION": "Enrolling by invitation",
+    "ACTIVE_NOT_RECRUITING": "Active, not recruiting",
+    "SUSPENDED": "Suspended",
+}
+status_columns = st.columns(len(OPEN_STATUSES))
+selected_statuses = []
+for status_column, status_code in zip(status_columns, OPEN_STATUSES):
+    with status_column:
+        if st.checkbox(
+            status_labels.get(status_code, status_code),
+            value=True,
+            key=f"mf_include_status_{status_code}",
+        ):
+            selected_statuses.append(status_code)
 
-run_disabled = input_df is None or input_df.empty
+# Drop previous results when the status selection changes, so that results
+# always correspond to the currently selected filters.
+status_signature = tuple(selected_statuses)
+if st.session_state.get("mf_status_signature") != status_signature:
+    for key in ["mf_results", "mf_summary", "mf_input", "mf_input_mode", "mf_results_page"]:
+        st.session_state.pop(key, None)
+    st.session_state["mf_status_signature"] = status_signature
+
+if not selected_statuses:
+    st.warning("Seleziona almeno uno stato per avviare la ricerca.")
+
+run_disabled = input_df is None or input_df.empty or not selected_statuses
 if st.button("Avvia ricerca", type="primary", use_container_width=True, disabled=run_disabled):
     st.session_state["mf_results_page"] = 1
     progress = st.progress(0)
@@ -110,7 +127,7 @@ if st.button("Avvia ricerca", type="primary", use_container_width=True, disabled
         with st.spinner("Ricerca completa degli studi Interventional con sedi in Italia..."):
             results, summary = search_mutations(
                 input_df,
-                statuses=OPEN_STATUSES,
+                statuses=selected_statuses,
                 progress_callback=update_progress,
             )
         st.session_state["mf_results"] = results
@@ -139,13 +156,6 @@ if results is not None and summary is not None:
             "Le altre query sono state completate; consulta il log nell'esportazione. "
             "In presenza di errori, la ricerca complessiva non è completa."
         )
-    st.caption(
-        "Filtri: Paese = " + summary.get("country_filter", "Italy") +
-        "; tipologia = " + summary.get("study_type_filter", "INTERVENTIONAL") +
-        "; stati = " + ", ".join(summary.get("statuses_included", [])) +
-        ". Le pagine restituite senza errori sono state percorse fino all'ultimo page token."
-    )
-
     if results:
         flat = result_rows_for_export(results)
         display = pd.DataFrame(flat)
@@ -159,17 +169,23 @@ if results is not None and summary is not None:
             "Ultimo aggiornamento", "URL",
         ]
         cols = [c for c in preferred if c in display.columns]
-        # Keep the browser responsive when gene-level searches return many rows.
-        rows_per_page = 100
+        # Show 20 rows by default and keep the page selector compact at the left.
+        rows_per_page = 20
         total_result_pages = max(1, math.ceil(len(display) / rows_per_page))
-        selected_result_page = st.number_input(
-            f"Pagina risultati (100 righe per pagina; {total_result_pages} pagine totali)",
-            min_value=1,
-            max_value=total_result_pages,
-            value=1,
-            step=1,
-            key="mf_results_page",
+        st.markdown(
+            f"**Pagina risultati** ({rows_per_page} righe per pagina; "
+            f"{total_result_pages} pagine totali)"
         )
+        page_selector_col, _ = st.columns([1, 7], gap="small")
+        with page_selector_col:
+            selected_result_page = st.number_input(
+                "Pagina",
+                min_value=1,
+                max_value=total_result_pages,
+                value=1,
+                step=1,
+                key="mf_results_page",
+            )
         start_row = (int(selected_result_page) - 1) * rows_per_page
         end_row = min(start_row + rows_per_page, len(display))
         st.caption(f"Visualizzazione righe {start_row + 1:,}–{end_row:,} di {len(display):,}. L'esportazione include tutti i risultati.")
