@@ -1,0 +1,200 @@
+from __future__ import annotations
+
+from io import BytesIO
+import hashlib
+import math
+
+import pandas as pd
+import streamlit as st
+
+from input_parser import parse_pasted_input
+from mutation_finder_core import OPEN_STATUSES, result_rows_for_export, search_mutations
+
+st.set_page_config(page_title="Mutation Finder", page_icon="🧬", layout="wide")
+
+st.title("Mutation Finder v0.6")
+st.caption("Ricerca di trial interventional con almeno un centro in Italia su ClinicalTrials.gov")
+
+with st.expander("Come funziona il matching", expanded=False):
+    st.markdown(
+        """
+        - **Variante esatta**: la variante HGVS con prefisso `c.` o `p.` compare vicino al gene nello stesso campo testuale.
+        - **Gene-level**: il gene compare in titolo, criteri, descrizione, sintesi, patologie o interventi, senza una variante esatta.
+
+        La ricerca è **pan-tumorale**, ma limitata a studi **INTERVENTIONAL** con almeno una sede in **Italia**.
+        L'obiettivo è produrre **suggerimenti esplorativi per la discussione interna**: non viene applicato un filtro
+        di plausibilità biologica o di coerenza con la patologia. Possono quindi comparire associazioni deboli,
+        indirette o non pertinenti, che dovranno essere valutate dai clinici.
+        Il matching è testuale e non dimostra l'eleggibilità: verificare sempre il record originale e il centro italiano.
+        """
+    )
+
+st.subheader("1. Incolla geni o profilo molecolare")
+st.markdown(
+    "Puoi incollare una semplice lista di geni (uno per riga) **oppure** copiare direttamente da Excel l'intera "
+    "tabella NGS, includendo la riga delle intestazioni. Per il matching variante-specifico usa la tabella completa."
+)
+placeholder = """Gene\tVariante cDNA\tVariante aminoacidica\tFrequenza allelica\tClassificazione\tESCAT
+KMT2C\tc.14068C>T\tp.Arg4690Ter (R4690*)\t33%\tPathogenic\tX-not actionable
+TP53\tc.321C>G\tp.Tyr107Ter (Y107*)\t46%\tPathogenic\tIIIB-Mutation repurposing
+AKT1\tc.968A>G\tp.Asp323Gly (D323G)\t34%\tLikely pathogenic\tIIIA-Cancer repurposing
+"""
+pasted_text = st.text_area(
+    "Lista di geni / tabella NGS",
+    key="mf_pasted_text",
+    height=260,
+    placeholder=placeholder,
+)
+
+# Avoid showing results from an earlier profile after the user pastes a new one.
+input_signature = hashlib.sha256(pasted_text.encode("utf-8")).hexdigest()
+if st.session_state.get("mf_input_signature") != input_signature:
+    for key in ["mf_results", "mf_summary", "mf_input", "mf_input_mode", "mf_mode", "mf_results_page"]:
+        st.session_state.pop(key, None)
+    st.session_state["mf_input_signature"] = input_signature
+
+input_df = None
+input_mode = None
+if pasted_text.strip():
+    try:
+        input_df, input_mode = parse_pasted_input(pasted_text)
+        genes_count = input_df["gene"].nunique()
+        a, b = st.columns(2)
+        a.metric("Righe riconosciute", len(input_df))
+        b.metric("Geni distinti", genes_count)
+        if input_mode == "gene_list":
+            st.info("Riconosciuta una lista di geni: il sistema eseguirà il matching gene-level. Per cercare varianti esatte, incolla anche le colonne cDNA e aminoacidica.")
+        else:
+            st.success("Riconosciuta una tabella molecolare con intestazioni: saranno cercati sia i geni sia le varianti cDNA/proteiche.")
+
+        display_input = input_df.rename(columns={
+            "gene": "Gene", "cdna": "Variante cDNA", "protein": "Variante aminoacidica",
+            "vaf": "Frequenza allelica", "classification": "Classificazione", "escat": "ESCAT",
+        })
+        st.dataframe(display_input, use_container_width=True, hide_index=True)
+    except Exception as exc:
+        st.error(str(exc))
+
+st.subheader("2. Impostazioni")
+st.info(
+    "Filtri fissi: **Paese dei centri = Italia** e **Study type = INTERVENTIONAL**. "
+    "Sono inclusi tutti gli studi non conclusi: **Recruiting**, **Not yet recruiting**, "
+    "**Enrolling by invitation**, **Active, not recruiting** e **Suspended**. "
+    "Sono esclusi **Completed**, **Terminated**, **Withdrawn** e **Unknown**. "
+    "Gli studi sospesi vengono mantenuti ma identificati come temporaneamente sospesi."
+)
+st.caption(
+    "La ricerca segue automaticamente tutte le pagine restituite da ClinicalTrials.gov: "
+    "non c'è più un limite artificiale di pagine per gene. I record vengono elaborati a blocchi "
+    "e la tabella dei risultati è visualizzata a pagine per evitare di bloccare il browser."
+)
+
+run_disabled = input_df is None or input_df.empty
+if st.button("Avvia ricerca", type="primary", use_container_width=True, disabled=run_disabled):
+    st.session_state["mf_results_page"] = 1
+    progress = st.progress(0)
+    status_text = st.empty()
+
+    def update_progress(p):
+        page_fraction = (p.page_number / p.page_total) if p.page_total else 0.0
+        fraction = min(1.0, (p.completed + page_fraction) / max(p.total, 1))
+        progress.progress(fraction)
+        page_info = f"pagina {p.page_number}/{p.page_total}" if p.page_total else f"pagina {p.page_number}"
+        status_text.text(
+            f"Gene/termine {min(p.completed + 1, p.total)}/{p.total}: {p.current_term} — "
+            f"{page_info}; {p.term_total:,} record nella query; "
+            f"{p.studies_found:,} studi unici elaborati"
+        )
+
+    try:
+        with st.spinner("Ricerca completa degli studi Interventional con sedi in Italia..."):
+            results, summary = search_mutations(
+                input_df,
+                statuses=OPEN_STATUSES,
+                progress_callback=update_progress,
+            )
+        st.session_state["mf_results"] = results
+        st.session_state["mf_summary"] = summary
+        st.session_state["mf_input"] = input_df.copy()
+        st.session_state["mf_input_mode"] = input_mode
+        progress.progress(1.0)
+        status_text.text("Ricerca completata: tutte le pagine disponibili sono state elaborate.")
+    except Exception as exc:
+        st.error(f"Errore durante la ricerca: {exc}")
+
+results = st.session_state.get("mf_results")
+summary = st.session_state.get("mf_summary")
+
+if results is not None and summary is not None:
+    st.divider()
+    st.subheader("3. Risultati")
+    m1, m2, m3 = st.columns(3)
+    m1.metric("Studi italiani Interventional aperti", summary["studies_retrieved"])
+    m2.metric("Corrispondenze", len(results))
+    m3.metric("Geni interrogati", len(summary["terms"]))
+
+    if summary["query_errors"]:
+        st.error(
+            f"{len(summary['query_errors'])} query non sono riuscite. "
+            "Le altre query sono state completate; consulta il log nell'esportazione. "
+            "In presenza di errori, la ricerca complessiva non è completa."
+        )
+    st.caption(
+        "Filtri: Paese = " + summary.get("country_filter", "Italy") +
+        "; tipologia = " + summary.get("study_type_filter", "INTERVENTIONAL") +
+        "; stati = " + ", ".join(summary.get("statuses_included", [])) +
+        ". Le pagine restituite senza errori sono state percorse fino all'ultimo page token."
+    )
+
+    if results:
+        flat = result_rows_for_export(results)
+        display = pd.DataFrame(flat)
+        preferred = [
+            "Matching", "Gene", "Variante cDNA", "Variante aminoacidica", "NCT ID", "Titolo",
+            "Stato (IT)", "Fase", "Tipologia studio", "Patologie", "Interventi",
+            "Variante esatta nei criteri", "Gene nei criteri", "Paesi dei centri",
+            "Città dei centri", "Centri (max 10)", "Ultimo aggiornamento", "URL",
+        ]
+        cols = [c for c in preferred if c in display.columns]
+        # Keep the browser responsive when gene-level searches return many rows.
+        rows_per_page = 100
+        total_result_pages = max(1, math.ceil(len(display) / rows_per_page))
+        selected_result_page = st.number_input(
+            f"Pagina risultati (100 righe per pagina; {total_result_pages} pagine totali)",
+            min_value=1,
+            max_value=total_result_pages,
+            value=1,
+            step=1,
+            key="mf_results_page",
+        )
+        start_row = (int(selected_result_page) - 1) * rows_per_page
+        end_row = min(start_row + rows_per_page, len(display))
+        st.caption(f"Visualizzazione righe {start_row + 1:,}–{end_row:,} di {len(display):,}. L'esportazione include tutti i risultati.")
+        st.dataframe(
+            display.iloc[start_row:end_row][cols],
+            use_container_width=True,
+            hide_index=True,
+            column_config={"URL": st.column_config.LinkColumn("ClinicalTrials.gov", display_text="Apri trial")},
+        )
+
+        output = BytesIO()
+        with pd.ExcelWriter(output, engine="openpyxl") as writer:
+            display[cols].to_excel(writer, sheet_name="Matches", index=False)
+            st.session_state["mf_input"].to_excel(writer, sheet_name="Input", index=False)
+            pd.DataFrame(summary["search_log"]).to_excel(writer, sheet_name="Search log", index=False)
+            pd.DataFrame(summary["query_errors"]).to_excel(writer, sheet_name="Query errors", index=False)
+        st.download_button(
+            "Esporta risultati Excel",
+            data=output.getvalue(),
+            file_name="mutation_finder_results.xlsx",
+            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            type="primary",
+        )
+        csv_bytes = display[cols].to_csv(index=False).encode("utf-8-sig")
+        st.download_button("Esporta risultati CSV", data=csv_bytes, file_name="mutation_finder_results.csv", mime="text/csv")
+    else:
+        st.info("Nessuna corrispondenza testuale trovata nei record recuperati. Questo non dimostra l'assenza di trial pertinenti: la nomenclatura delle varianti nei registri non è uniforme.")
+
+    if summary["query_errors"]:
+        with st.expander("Dettaglio errori API"):
+            st.dataframe(pd.DataFrame(summary["query_errors"]), use_container_width=True, hide_index=True)
