@@ -164,17 +164,19 @@ def _three_to_one_protein(text: str) -> str:
 
 
 def variant_aliases(protein: str, cdna: str) -> list[str]:
-    """Return conservative HGVS aliases only; never strip c./p. prefixes.
+    """Return independent cDNA/protein variant terms for local text matching.
 
-    Parenthetical short forms such as N5D or 13A>G are intentionally excluded:
-    they are too short and ambiguous to be treated as standalone exact matches.
+    For a protein cell such as ``p.Arg1534Ter (R1534*)``, retain the canonical
+    HGVS form, generate its one-letter HGVS equivalent, and extract the
+    parenthetical shorthand as a separate term without the parentheses.
+    The API query itself still uses gene symbols only; these aliases are
+    searched locally in the retrieved study text.
     """
     aliases: list[str] = []
     protein_text = str(protein or "").strip()
     cdna_text = str(cdna or "").strip()
 
-    # Keep the canonical p. HGVS token from a cell that may also contain a
-    # parenthetical shorthand, e.g. "p.Tyr107Ter (Y107*)".
+    # Canonical three-letter protein HGVS notation.
     protein_match = re.search(r"(?i)p\.[A-Za-z0-9_*]+", protein_text)
     if protein_match:
         canonical_protein = protein_match.group(0)
@@ -182,10 +184,23 @@ def variant_aliases(protein: str, cdna: str) -> list[str]:
         converted = _three_to_one_protein(canonical_protein)
         if converted and converted.casefold() != canonical_protein.casefold():
             aliases.append(converted)
-    elif protein_text:
-        # If a user supplies only a short protein notation, keep it out of the
-        # exact-match path rather than risk a misleading match.
-        pass
+
+    # Each parenthetical notation is a separate alias. The captured content
+    # does not contain the enclosing parentheses, so the search term is e.g.
+    # R1534*, not (R1534*). Keep short forms too: the user explicitly wants
+    # the exact notation used in trial records to be discoverable.
+    for parenthetical in re.findall(r"\(([^()]*)\)", protein_text):
+        shorthand = parenthetical.strip()
+        if shorthand:
+            # Remove any accidental nested bracket characters and whitespace,
+            # but otherwise preserve the notation exactly as supplied.
+            shorthand = shorthand.strip("()[]{} \t\r\n")
+            if shorthand:
+                aliases.append(shorthand)
+                # If the shorthand is unprefixed (e.g. R1534*), also allow the
+                # common HGVS form (e.g. p.R1534*) in trial records.
+                if not shorthand.casefold().startswith("p."):
+                    aliases.append(f"p.{shorthand}")
 
     cdna_match = re.search(r"(?i)c\.[A-Za-z0-9_>+\-*]+", cdna_text)
     if cdna_match:
@@ -194,6 +209,10 @@ def variant_aliases(protein: str, cdna: str) -> list[str]:
     unique: list[str] = []
     seen: set[str] = set()
     for alias in aliases:
+        # Defensive guarantee: enclosing parentheses are never part of a term.
+        alias = alias.strip().strip("()")
+        if not alias:
+            continue
         key = alias.casefold()
         if key not in seen:
             unique.append(alias)
@@ -548,6 +567,16 @@ def search_mutations(
                     term_count += 1
                     sections = _study_text_sections(study)
                     meta = _metadata(study)
+                    # Keep a compact, non-exported copy of the exact study text
+                    # needed by the optional second-stage pathology classifier.
+                    meta["_ai_payload"] = {
+                        "title": sections.get("Titolo", ""),
+                        "conditions": sections.get("Patologie", ""),
+                        "brief_summary": sections.get("Sintesi", ""),
+                        "detailed_description": sections.get("Descrizione", ""),
+                        "eligibility_criteria": sections.get("Criteri di eleggibilità", ""),
+                        "interventions": sections.get("Interventi", ""),
+                    }
                     for _, row in input_df.iterrows():
                         match = _match_row_to_study(row.to_dict(), sections)
                         if match is None:
@@ -622,7 +651,8 @@ def result_rows_for_export(results: list[dict]) -> list[dict]:
     """Flatten location lists for Excel/CSV exports."""
     flattened = []
     for row in results:
-        item = {k: v for k, v in row.items() if k != "locations"}
+        # Internal underscore-prefixed fields (e.g. _ai_payload) are never exported.
+        item = {k: v for k, v in row.items() if k != "locations" and not str(k).startswith("_")}
         locs = row.get("locations", []) or []
         countries = sorted({x.get("country", "") for x in locs if x.get("country")})
         item["Paesi dei centri"] = "; ".join(countries)
