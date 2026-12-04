@@ -24,7 +24,7 @@ from results_grid import (
     extract_grid_dataframe,
 )
 
-st.set_page_config(page_title="Trial Mutation Finder", page_icon="🧬", layout="wide")
+st.set_page_config(page_title="Mutation Finder", page_icon="🧬", layout="wide")
 
 # Background only: keep all existing Streamlit widgets, panels, and selections unchanged.
 _background_path = Path(__file__).parent / "assets" / "kiwi_background.png"
@@ -37,10 +37,10 @@ if _background_path.exists():
         :root {{ color-scheme: dark !important; }}
         html, body, [data-testid="stAppViewContainer"], .stApp {{
             color-scheme: dark !important;
-            background-color: #171717 !important;
+            background-color: #303030 !important;
         }}
         .stApp {{
-            background-color: #171717 !important;
+            background-color: #303030 !important;
             background-image: url(\"data:image/png;base64,{_background_base64}\") !important;
             background-position: center center;
             background-repeat: no-repeat;
@@ -66,25 +66,49 @@ if _background_path.exists():
             bottom: 0;
             left: 50%;
             transform: translateX(-50%);
-            width: min(98vw, 1750px);
-            background: rgba(0, 0, 0, 0.80);
+            width: min(94vw, 1600px);
+            background: rgba(0, 0, 0, 0.90);
         }}
         @media (max-width: 700px) {{
             [data-testid="stMain"] .block-container::before {{
                 width: calc(100% - 16px);
             }}
         }}
-        /* Remove the thin Streamlit top decoration/header rules and lift the title. */
-        [data-testid=\"stDecoration\"] {{ display: none !important; }}
-        [data-testid=\"stHeader\"] {{
+        /* Remove Streamlit's reserved top header space and move the full page content upward.
+           Adjust --mf-main-top-offset below to fine-tune the vertical position. */
+        :root {{ --mf-main-top-offset: -2.25rem; }}
+        [data-testid="stDecoration"] {{
+            display: none !important;
+            height: 0 !important;
+            min-height: 0 !important;
+        }}
+        header[data-testid="stHeader"],
+        [data-testid="stHeader"] {{
+            height: 0 !important;
+            min-height: 0 !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            overflow: hidden !important;
             background: transparent !important;
             box-shadow: none !important;
             border: 0 !important;
             outline: 0 !important;
         }}
-        [data-testid=\"stAppViewContainer\"] .main .block-container {{
+        [data-testid="stAppViewContainer"],
+        [data-testid="stMain"] {{
             padding-top: 0 !important;
-            margin-top: -1.5rem !important;
+            margin-top: 0 !important;
+        }}
+        [data-testid="stMainBlockContainer"],
+        [data-testid="stMain"] .block-container,
+        section.main > div.block-container {{
+            padding-top: 0 !important;
+            margin-top: var(--mf-main-top-offset) !important;
+        }}
+        [data-testid="stHeading"] h1,
+        .stApp h1 {{
+            margin-top: 0 !important;
+            padding-top: 0 !important;
         }}
 
         /* High-contrast typography: use pure white for all ordinary page text. */
@@ -272,7 +296,7 @@ if _background_path.exists():
         unsafe_allow_html=True,
     )
 
-st.title("Trial Mutation Finder")
+st.title("Mutation Finder v1.17")
 st.caption("Ricerca di trial su ClinicalTrials.gov")
 
 with st.expander("Come funziona il matching", expanded=False):
