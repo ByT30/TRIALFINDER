@@ -37,12 +37,47 @@ if _background_path.exists():
         [data-testid=\"stHeader\"] {{
             background: transparent !important;
         }}
+
+        /* Opaque black backing keeps text readable over the kiwi pattern. */
+        [data-testid="stMarkdownContainer"] {{
+            display: inline-block;
+            max-width: 100%;
+            background: rgba(0, 0, 0, 0.94) !important;
+            padding: 3px 7px;
+            border-radius: 5px;
+        }}
+        [data-testid="stHeading"] {{
+            width: fit-content;
+            max-width: 100%;
+            background: rgba(0, 0, 0, 0.94) !important;
+            padding: 2px 7px;
+            border-radius: 5px;
+        }}
+        [data-testid="stCaptionContainer"] {{
+            display: inline-block;
+            max-width: 100%;
+            background: rgba(0, 0, 0, 0.94) !important;
+            padding: 2px 7px;
+            border-radius: 5px;
+        }}
+        [data-testid="stWidgetLabel"] > div {{
+            display: inline-block;
+            max-width: 100%;
+            background: rgba(0, 0, 0, 0.94) !important;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }}
+        [data-testid="stMetric"] {{
+            background: rgba(0, 0, 0, 0.94) !important;
+            padding: 8px 10px;
+            border-radius: 7px;
+        }}
         </style>
         """,
         unsafe_allow_html=True,
     )
 
-st.title("Mutation Finder v1.1")
+st.title("Mutation Finder v1.3")
 st.caption("Ricerca di trial interventional con almeno un centro in Italia su ClinicalTrials.gov")
 
 with st.expander("Come funziona il matching", expanded=False):
@@ -202,23 +237,41 @@ if results is not None and summary is not None:
         ]
         cols = [c for c in preferred if c in (flat[0].keys() if flat else [])]
 
+        rows_per_page = 60
+        visible_rows = 15
         pathology_options = get_pathology_options(flat)
+
+        # Compact control row: page selector, pathology filter, then exports at far right.
+        control_cols = st.columns([0.85, 3.4, 0.18, 1.45, 1.1], gap="small")
+        with control_cols[1]:
+            if pathology_options:
+                st.multiselect(
+                    "Patologie",
+                    options=pathology_options,
+                    key="mf_pathology_filter",
+                    placeholder="Tutte le patologie",
+                )
+            else:
+                st.multiselect(
+                    "Patologie",
+                    options=[],
+                    disabled=True,
+                    placeholder="Nessuna patologia disponibile",
+                )
+
         selected_pathologies = st.session_state.get("mf_pathology_filter", []) or []
         filtered_rows = filter_rows_by_pathology(flat, selected_pathologies)
         display_to_show = pd.DataFrame(
             filtered_rows,
             columns=list(flat[0].keys()) if flat else cols,
         )
-
-        rows_per_page = 60
-        visible_rows = 20
         total_result_pages = max(1, math.ceil(len(display_to_show) / rows_per_page))
         st.markdown(
             f"**Pagina risultati** ({rows_per_page} righe per pagina; "
             f"{total_result_pages} pagine totali)"
         )
-        page_selector_col, _ = st.columns([1, 7], gap="small")
-        with page_selector_col:
+
+        with control_cols[0]:
             current_page = int(st.session_state.get("mf_results_page", 1))
             if current_page > total_result_pages:
                 current_page = 1
@@ -230,6 +283,33 @@ if results is not None and summary is not None:
                 value=current_page,
                 step=1,
                 key="mf_results_page",
+            )
+
+        output = BytesIO()
+        with pd.ExcelWriter(output, engine="openpyxl") as writer:
+            display_to_show[cols].to_excel(writer, sheet_name="Matches", index=False)
+            st.session_state["mf_input"].to_excel(writer, sheet_name="Input", index=False)
+            pd.DataFrame(summary["search_log"]).to_excel(writer, sheet_name="Search log", index=False)
+            pd.DataFrame(summary["query_errors"]).to_excel(writer, sheet_name="Query errors", index=False)
+        with control_cols[3]:
+            st.download_button(
+                "Esporta Excel",
+                data=output.getvalue(),
+                file_name="mutation_finder_results.xlsx",
+                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                type="primary",
+                use_container_width=True,
+                key="mf_export_excel",
+            )
+        csv_bytes = display_to_show[cols].to_csv(index=False).encode("utf-8-sig")
+        with control_cols[4]:
+            st.download_button(
+                "Esporta CSV",
+                data=csv_bytes,
+                file_name="mutation_finder_results.csv",
+                mime="text/csv",
+                use_container_width=True,
+                key="mf_export_csv",
             )
 
         start_row = (int(selected_result_page) - 1) * rows_per_page
@@ -244,35 +324,6 @@ if results is not None and summary is not None:
             )
         else:
             st.info("Nessuno studio corrisponde alla patologia selezionata.")
-
-        # The pathology selector is deliberately placed below the result table.
-        st.divider()
-        st.subheader("4. Filtra per patologia")
-        if pathology_options:
-            st.multiselect(
-                "Patologie",
-                options=pathology_options,
-                key="mf_pathology_filter",
-                placeholder="Tutte le patologie",
-            )
-        else:
-            st.multiselect("Patologie", options=[], disabled=True, placeholder="Nessuna patologia disponibile")
-
-        output = BytesIO()
-        with pd.ExcelWriter(output, engine="openpyxl") as writer:
-            display_to_show[cols].to_excel(writer, sheet_name="Matches", index=False)
-            st.session_state["mf_input"].to_excel(writer, sheet_name="Input", index=False)
-            pd.DataFrame(summary["search_log"]).to_excel(writer, sheet_name="Search log", index=False)
-            pd.DataFrame(summary["query_errors"]).to_excel(writer, sheet_name="Query errors", index=False)
-        st.download_button(
-            "Esporta risultati Excel",
-            data=output.getvalue(),
-            file_name="mutation_finder_results.xlsx",
-            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            type="primary",
-        )
-        csv_bytes = display_to_show[cols].to_csv(index=False).encode("utf-8-sig")
-        st.download_button("Esporta risultati CSV", data=csv_bytes, file_name="mutation_finder_results.csv", mime="text/csv")
     else:
         st.info("Nessuna corrispondenza testuale trovata nei record recuperati. Questo non dimostra l'assenza di trial pertinenti: la nomenclatura delle varianti nei registri non è uniforme.")
 
