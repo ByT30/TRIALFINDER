@@ -1,4 +1,4 @@
-# Mutation Finder v1.8
+# Mutation Finder v1.9
 
 Applicazione Streamlit per cercare su ClinicalTrials.gov studi interventistici con almeno un centro in Italia, sulla base di geni e varianti molecolari. Dopo la ricerca, i risultati possono essere filtrati usando le singole patologie riportate da ClinicalTrials.gov.
 
@@ -84,3 +84,13 @@ La versione 1.2 ha introdotto lo sfondo nero con illustrazioni di kiwi in verde 
 
 ### v1.8
 - Il messaggio di riconoscimento della tabella molecolare mantiene un solo banner verde: rimosso lo sfondo nero interno al testo dell’avviso.
+
+
+## Identità grafica uniforme (v1.9)
+
+- Aggiunta `.streamlit/config.toml` con tema scuro fisso, sfondo nero, testo bianco e accento verde tenue: l'aspetto iniziale non dipende più dalle preferenze di tema del sistema operativo o del browser.
+- `color-scheme: dark` viene applicato anche ai controlli nativi del browser.
+- I banner di riconoscimento della lista di geni e della tabella molecolare hanno colori definiti esplicitamente, evitando differenze tra temi chiari e scuri.
+- Nei risultati e nelle esportazioni, la colonna `Variante cDNA` viene lasciata vuota per le righe con matching `Gene-level`; il valore resta disponibile nel profilo di input e nel motore di matching.
+
+Per il deployment, mantenere `.streamlit/config.toml` nella directory `.streamlit` alla radice della repository, accanto a `app.py`.

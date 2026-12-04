@@ -22,6 +22,12 @@ if _background_path.exists():
     st.markdown(
         f"""
         <style>
+        /* Fixed visual identity: force dark color-scheme independently of the visitor's OS/browser. */
+        :root {{ color-scheme: dark !important; }}
+        html, body, [data-testid="stAppViewContainer"], .stApp {{
+            color-scheme: dark !important;
+            background-color: #000000 !important;
+        }}
         .stApp {{
             background-color: #000000 !important;
             background-image: url(\"data:image/png;base64,{_background_base64}\") !important;
@@ -88,23 +94,48 @@ if _background_path.exists():
             color: #101508 !important;
         }}
 
-        /* Success alerts: keep Streamlit's single green banner and remove the
-           inner black Markdown backing. Use the same green text treatment as v1.6. */
-        /* Leave the native Streamlit success banner green. */
-        .stApp [data-testid="stAlert"] [data-testid="stMarkdownContainer"],
-        .stApp [data-testid="stAlert"] [data-testid="stMarkdownContainer"] * {{
+        /* Deterministic banners: explicit colors instead of theme-dependent Streamlit alerts. */
+        .mf-alert {{
+            display: block;
+            width: fit-content;
+            max-width: 100%;
+            box-sizing: border-box;
+            padding: 0.65rem 0.85rem;
+            margin: 0.35rem 0 0.6rem 0;
+            border-radius: 0.5rem;
+            font-size: 0.95rem;
+            line-height: 1.45;
+            font-weight: 500;
+        }}
+        .mf-alert-success {{
+            background: #DCEFD5 !important;
+            border: 1px solid #A8D66D !important;
+            color: #28652D !important;
+        }}
+        .mf-alert-info {{
+            background: #172C35 !important;
+            border: 1px solid #477C8D !important;
+            color: #FFFFFF !important;
+        }}
+        .mf-alert strong, .mf-alert span {{ color: inherit !important; }}
+        /* Remove the generic black Markdown backing around the custom alert itself. */
+        .stApp [data-testid="stMarkdownContainer"]:has(.mf-alert) {{
             display: block !important;
-            max-width: 100% !important;
+            width: 100% !important;
+            max-width: none !important;
             background: transparent !important;
             background-color: transparent !important;
-            color: #2E7D32 !important;
             padding: 0 !important;
             margin: 0 !important;
             border-radius: 0 !important;
         }}
-        .stApp [data-testid="stAlert"] svg {{
-            color: #2E7D32 !important;
-            fill: #2E7D32 !important;
+        .stApp [data-testid="stMarkdownContainer"] .mf-alert-success,
+        .stApp [data-testid="stMarkdownContainer"] .mf-alert-success * {{
+            color: #28652D !important;
+        }}
+        .stApp [data-testid="stMarkdownContainer"] .mf-alert-info,
+        .stApp [data-testid="stMarkdownContainer"] .mf-alert-info * {{
+            color: #FFFFFF !important;
         }}
 
         /* Opaque black backing keeps ordinary text readable over the kiwi pattern. */
@@ -212,7 +243,7 @@ if _background_path.exists():
         unsafe_allow_html=True,
     )
 
-st.title("Mutation Finder v1.8")
+st.title("Mutation Finder v1.9")
 st.caption("Ricerca di trial su ClinicalTrials.gov")
 
 with st.expander("Come funziona il matching", expanded=False):
@@ -266,9 +297,15 @@ if pasted_text.strip():
         a.metric("Righe riconosciute", len(input_df))
         b.metric("Geni distinti", genes_count)
         if input_mode == "gene_list":
-            st.info("Riconosciuta una lista di geni: il sistema eseguirà il matching gene-level. Per cercare varianti esatte, incolla anche le colonne cDNA e aminoacidica.")
+            st.markdown(
+                '<div class="mf-alert mf-alert-info">Riconosciuta una lista di geni: il sistema eseguirà il matching gene-level. Per cercare varianti esatte, incolla anche le colonne cDNA e aminoacidica.</div>',
+                unsafe_allow_html=True,
+            )
         else:
-            st.success("Riconosciuta una tabella molecolare con intestazioni: saranno cercati i geni e, localmente, le varianti cDNA, proteiche e le forme abbreviate riportate tra parentesi.")
+            st.markdown(
+                '<div class="mf-alert mf-alert-success">Riconosciuta una tabella molecolare con intestazioni: saranno cercati i geni e, localmente, le varianti cDNA, proteiche e le forme abbreviate riportate tra parentesi.</div>',
+                unsafe_allow_html=True,
+            )
 
         display_input = input_df.rename(columns={
             "gene": "Gene", "cdna": "Variante cDNA", "protein": "Variante aminoacidica",
@@ -363,6 +400,12 @@ if results is not None and summary is not None:
 
     if results:
         flat = result_rows_for_export(results)
+        # For gene-level matches, keep the cDNA column empty so the table does not
+        # imply that a specific variant was involved in that match.
+        for item in flat:
+            if item.get("Matching") == "Gene-level":
+                item["Variante cDNA"] = ""
+
         preferred = [
             "Matching", "Gene", "Variante cDNA", "NCT ID", "Patologie", "Titolo",
             "Stato (IT)", "Fase", "Interventi", "Variante esatta nei criteri",
