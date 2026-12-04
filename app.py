@@ -24,7 +24,7 @@ from results_grid import (
     extract_grid_dataframe,
 )
 
-st.set_page_config(page_title="Mutation Finder", page_icon="🧬", layout="wide")
+st.set_page_config(page_title="Trial Mutation Finder", page_icon="🧬", layout="wide")
 
 # Background only: keep all existing Streamlit widgets, panels, and selections unchanged.
 _background_path = Path(__file__).parent / "assets" / "kiwi_background.png"
@@ -83,7 +83,7 @@ if _background_path.exists():
             outline: 0 !important;
         }}
         [data-testid=\"stAppViewContainer\"] .main .block-container {{
-            padding-top: 0.35rem !important;
+            padding-top: 0.65rem !important;
         }}
 
         /* High-contrast typography: use pure white for all ordinary page text. */
