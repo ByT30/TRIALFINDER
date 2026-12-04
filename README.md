@@ -1,4 +1,4 @@
-# Mutation Finder v1.4
+# Mutation Finder v1.5
 
 Applicazione Streamlit per cercare su ClinicalTrials.gov studi interventistici con almeno un centro in Italia, sulla base di geni e varianti molecolari. Dopo la ricerca, i risultati possono essere filtrati usando le singole patologie riportate da ClinicalTrials.gov.
 
@@ -59,3 +59,11 @@ python -m pytest -q
 ## Aspetto grafico
 
 La versione 1.2 ha introdotto lo sfondo nero con illustrazioni di kiwi in verde `#B0FF32`. Le linee dell'immagine sono state assottigliate e l'opacità del tratto è stata ridotta all'80%. Le maschere nere dietro le aree testuali mantengono leggibili i contenuti. La barra dei controlli allinea verticalmente il selettore pagina, il filtro per patologia e i pulsanti di esportazione. La tabella mostra circa 15 righe nel riquadro e mantiene 60 risultati per pagina. I pulsanti principali e le selezioni utilizzano un verde più tenue. L’immagine è inclusa in `assets/kiwi_background.png`.
+
+
+## Intestazione e stile dei controlli (v1.5)
+
+- Titolo `Mutation Finder v1.5` posizionato nella parte alta della pagina; rimossa la decorazione superiore di Streamlit.
+- Sottotitolo aggiornato in `Ricerca di trial su ClinicalTrials.gov`, allineato al titolo e più vicino ad esso.
+- Checkbox selezionate e pulsanti `Avvia ricerca`, `Esporta Excel` ed `Esporta CSV` utilizzano il verde tenue `#A8D66D`, con testo nero.
+- Le maschere nere per la leggibilità non vengono applicate all'interno delle etichette dei pulsanti.

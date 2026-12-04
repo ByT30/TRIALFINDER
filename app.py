@@ -34,8 +34,16 @@ if _background_path.exists():
         [data-testid=\"stMain\"] {{
             background: transparent !important;
         }}
+        /* Remove the thin Streamlit top decoration/header rules and lift the title. */
+        [data-testid=\"stDecoration\"] {{ display: none !important; }}
         [data-testid=\"stHeader\"] {{
             background: transparent !important;
+            box-shadow: none !important;
+            border: 0 !important;
+            outline: 0 !important;
+        }}
+        [data-testid=\"stAppViewContainer\"] .main .block-container {{
+            padding-top: 0.35rem !important;
         }}
 
         /* Opaque black backing keeps text readable over the kiwi pattern. */
@@ -52,6 +60,7 @@ if _background_path.exists():
             background: rgba(0, 0, 0, 0.94) !important;
             padding: 2px 7px;
             border-radius: 5px;
+            margin-bottom: 0 !important;
         }}
         [data-testid="stCaptionContainer"] {{
             display: inline-block;
@@ -59,6 +68,7 @@ if _background_path.exists():
             background: rgba(0, 0, 0, 0.94) !important;
             padding: 2px 7px;
             border-radius: 5px;
+            margin-top: -0.55rem !important;
         }}
         [data-testid="stWidgetLabel"] > div {{
             display: inline-block;
@@ -78,26 +88,62 @@ if _background_path.exists():
         input[type="checkbox"] {{ accent-color: var(--mf-soft-green) !important; }}
         [data-baseweb="checkbox"] input:checked + div,
         [data-testid="stCheckbox"] input:checked {{ accent-color: var(--mf-soft-green) !important; }}
-        [data-baseweb="checkbox"] div[role="checkbox"][aria-checked="true"] {{
+        [data-baseweb="checkbox"] div[role="checkbox"][aria-checked="true"],
+        [data-testid="stCheckbox"] div[role="checkbox"][aria-checked="true"] {{
             background-color: var(--mf-soft-green) !important;
             border-color: var(--mf-soft-green) !important;
+            box-shadow: none !important;
         }}
-        [data-baseweb="checkbox"] div[role="checkbox"][aria-checked="true"] svg {{
+        [data-baseweb="checkbox"] div[role="checkbox"][aria-checked="true"] svg,
+        [data-testid="stCheckbox"] div[role="checkbox"][aria-checked="true"] svg {{
             color: #101508 !important;
             fill: #101508 !important;
+            stroke: #101508 !important;
         }}
+
+        /* One consistent pale-green style for search and both export actions. */
         [data-testid="stBaseButton-primary"],
+        [data-testid="stButton"] button[kind="primary"],
+        [data-testid="stDownloadButton"] button,
         .stButton button[kind="primary"],
-        .stDownloadButton button[kind="primary"] {{
+        .stDownloadButton button {{
             background: var(--mf-soft-green) !important;
-            border-color: var(--mf-soft-green) !important;
+            background-color: var(--mf-soft-green) !important;
+            border: 1px solid var(--mf-soft-green) !important;
             color: #101508 !important;
+            box-shadow: none !important;
         }}
         [data-testid="stBaseButton-primary"]:hover,
+        [data-testid="stButton"] button[kind="primary"]:hover,
+        [data-testid="stDownloadButton"] button:hover,
         .stButton button[kind="primary"]:hover,
-        .stDownloadButton button[kind="primary"]:hover {{
+        .stDownloadButton button:hover {{
             background: var(--mf-soft-green-hover) !important;
+            background-color: var(--mf-soft-green-hover) !important;
             border-color: var(--mf-soft-green-hover) !important;
+            color: #101508 !important;
+        }}
+
+        /* The global black text masks must not appear inside button labels. */
+        [data-testid="stBaseButton-primary"] [data-testid="stMarkdownContainer"],
+        [data-testid="stButton"] button [data-testid="stMarkdownContainer"],
+        [data-testid="stDownloadButton"] button [data-testid="stMarkdownContainer"],
+        .stButton button [data-testid="stMarkdownContainer"],
+        .stDownloadButton button [data-testid="stMarkdownContainer"] {{
+            display: inline !important;
+            max-width: none !important;
+            background: transparent !important;
+            background-color: transparent !important;
+            color: #101508 !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            border-radius: 0 !important;
+        }}
+        [data-testid="stBaseButton-primary"] *,
+        [data-testid="stButton"] button[kind="primary"] *,
+        [data-testid="stDownloadButton"] button *,
+        .stButton button[kind="primary"] *,
+        .stDownloadButton button * {{
             color: #101508 !important;
         }}
         </style>
@@ -105,8 +151,8 @@ if _background_path.exists():
         unsafe_allow_html=True,
     )
 
-st.title("Mutation Finder v1.4")
-st.caption("Ricerca di trial interventional con almeno un centro in Italia su ClinicalTrials.gov")
+st.title("Mutation Finder v1.5")
+st.caption("Ricerca di trial su ClinicalTrials.gov")
 
 with st.expander("Come funziona il matching", expanded=False):
     st.markdown(
@@ -339,6 +385,7 @@ if results is not None and summary is not None:
                 data=csv_bytes,
                 file_name="mutation_finder_results.csv",
                 mime="text/csv",
+                type="primary",
                 use_container_width=True,
                 key="mf_export_csv",
             )
