@@ -37,10 +37,10 @@ if _background_path.exists():
         :root {{ color-scheme: dark !important; }}
         html, body, [data-testid="stAppViewContainer"], .stApp {{
             color-scheme: dark !important;
-            background-color: #303030 !important;
+            background-color: #171717 !important;
         }}
         .stApp {{
-            background-color: #303030 !important;
+            background-color: #171717 !important;
             background-image: url(\"data:image/png;base64,{_background_base64}\") !important;
             background-position: center center;
             background-repeat: no-repeat;
@@ -67,7 +67,7 @@ if _background_path.exists():
             left: 50%;
             transform: translateX(-50%);
             width: min(97vw, 1700px);
-            background: rgba(0, 0, 0, 0.90);
+            background: rgba(0, 0, 0, 0.80);
         }}
         @media (max-width: 700px) {{
             [data-testid="stMain"] .block-container::before {{
