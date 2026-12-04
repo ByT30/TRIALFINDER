@@ -1,4 +1,4 @@
-# Mutation Finder v1.1
+# Mutation Finder v1.2
 
 Applicazione Streamlit per cercare su ClinicalTrials.gov studi interventistici con almeno un centro in Italia, sulla base di geni e varianti molecolari. Dopo la ricerca, i risultati possono essere filtrati usando le singole patologie riportate da ClinicalTrials.gov.
 
@@ -52,3 +52,8 @@ Eseguire dalla cartella `mutation_finder`:
 ```bash
 python -m pytest -q
 ```
+
+
+## Aspetto grafico
+
+La versione 1.2 aggiunge esclusivamente uno sfondo nero con illustrazioni di kiwi in verde `#B0FF32`. Tutti i componenti, i campi, le selezioni, le impostazioni e il comportamento dell’interfaccia restano invariati. L’immagine è inclusa in `assets/kiwi_background.png`.

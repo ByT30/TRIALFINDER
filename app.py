@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 from io import BytesIO
+from pathlib import Path
+import base64
 import hashlib
 import math
 
@@ -12,6 +14,33 @@ from mutation_finder_core import OPEN_STATUSES, result_rows_for_export, search_m
 from pathology_filter import filter_rows_by_pathology, get_pathology_options
 
 st.set_page_config(page_title="Mutation Finder", page_icon="🧬", layout="wide")
+
+# Background only: keep all existing Streamlit widgets, panels, and selections unchanged.
+_background_path = Path(__file__).parent / "assets" / "kiwi_background.png"
+if _background_path.exists():
+    _background_base64 = base64.b64encode(_background_path.read_bytes()).decode("ascii")
+    st.markdown(
+        f"""
+        <style>
+        .stApp {{
+            background-color: #000000 !important;
+            background-image: url(\"data:image/png;base64,{_background_base64}\") !important;
+            background-position: center center;
+            background-repeat: no-repeat;
+            background-size: cover;
+            background-attachment: fixed;
+        }}
+        [data-testid=\"stAppViewContainer\"],
+        [data-testid=\"stMain\"] {{
+            background: transparent !important;
+        }}
+        [data-testid=\"stHeader\"] {{
+            background: transparent !important;
+        }}
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
 
 st.title("Mutation Finder v1.1")
 st.caption("Ricerca di trial interventional con almeno un centro in Italia su ClinicalTrials.gov")
