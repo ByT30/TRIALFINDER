@@ -1,4 +1,4 @@
-# Mutation Finder v1.14
+# Mutation Finder v1.15
 
 Applicazione Streamlit per cercare su ClinicalTrials.gov studi interventistici in tutto il mondo, sulla base di geni e varianti molecolari.
 
@@ -23,16 +23,13 @@ Dopo la ricerca molecolare, l'app raccoglie le singole condizioni indicate nella
 - Il filtro agisce sui risultati già recuperati e non effettua nuove chiamate a ClinicalTrials.gov.
 
 
-## Filtro per Paese dei centri
+## Ambito geografico e filtro per Paese dei centri
 
-Dopo la ricerca molecolare, l'app raccoglie i Paesi associati alle sedi dei trial recuperati.
+In `Impostazioni`, il gruppo `Paesi selezionati` permette di includere una o più macro-aree geografiche: `Italia`, `Europa` e `Resto del mondo`. Tutte e tre sono selezionate inizialmente. La classificazione di Europa è geografica, non basata sull'appartenenza all'Unione europea: comprende i Paesi europei e i Paesi transcontinentali con territorio in Europa (Russia, Turchia, Kazakistan, Georgia e Azerbaigian); l'Italia è una categoria separata e Cipro non viene incluso nella categoria geografica Europa.
 
-- Il menu multiselezione `Paesi dei centri` consente di scegliere uno o più Paesi.
-- Con la selezione vuota vengono mostrati gli studi di tutto il mondo.
-- Se vengono selezionati più Paesi, sono mostrati gli studi che hanno almeno una sede in uno dei Paesi selezionati.
-- Quando un Paese è selezionato, città e centri nel report e nelle esportazioni vengono limitati alle sedi dei Paesi scelti.
-- Il filtro agisce localmente sui trial già recuperati e non effettua nuove chiamate a ClinicalTrials.gov.
-- Gli studi senza sedi pubblicate restano visibili quando non è selezionato alcun Paese; non possono comparire quando viene applicato un filtro geografico.
+Il filtro geografico viene applicato localmente ai risultati mondiali già recuperati, senza aggiungere interrogazioni API. Se viene selezionata una combinazione di aree, sono mantenuti gli studi con almeno un centro in una delle aree selezionate e le relative sedi vengono limitate a quelle aree. Se tutte e tre le aree sono selezionate, vengono mantenuti tutti i risultati mondiali, inclusi gli studi senza sedi pubblicate.
+
+Dopo il filtro geografico, il menu multiselezione `Paesi dei centri` consente di restringere ulteriormente i risultati a uno o più Paesi specifici. Città e centri nel report e nelle esportazioni vengono limitati alle sedi dei Paesi selezionati. Anche questo filtro agisce localmente, senza nuove chiamate a ClinicalTrials.gov.
 
 ## Filtri per tutte le colonne della tabella
 
@@ -100,3 +97,7 @@ Aggiunto il filtro testuale `Contains` nell'intestazione di ogni colonna della t
 ### v1.14 – Ricerca mondiale e filtro per Paese
 
 Rimosso il filtro geografico Italia dalle query e dai controlli locali. La ricerca comprende tutti i Paesi mantenendo i filtri di stato e tipologia `INTERVENTIONAL`. Tutte le sedi sono conservate nei risultati. Aggiunto il menu multiselezione `Paesi dei centri`, che filtra localmente gli studi e limita città/centri alle sedi dei Paesi selezionati.
+
+### v1.15 – Selezione per macro-area geografica
+
+Aggiunti in Impostazioni i checkbox `Italia`, `Europa` e `Resto del mondo`, selezionati inizialmente. Europa è definita geograficamente, non secondo l'UE. Il filtro viene applicato localmente ai trial e alle sedi già recuperati; il menu `Paesi dei centri` continua a consentire un ulteriore filtro per singolo Paese.

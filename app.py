@@ -12,7 +12,12 @@ from st_aggrid import AgGrid, DataReturnMode, JsCode
 from input_parser import parse_pasted_input
 from mutation_finder_core import OPEN_STATUSES, result_rows_for_export, search_mutations
 from pathology_filter import filter_rows_by_pathology, get_pathology_options
-from country_filter import filter_results_by_country, get_country_options
+from country_filter import (
+    GEOGRAPHIC_GROUPS,
+    filter_results_by_country,
+    filter_results_by_geographic_groups,
+    get_country_options,
+)
 from results_grid import (
     URL_CELL_RENDERER_JS,
     build_results_grid_options,
@@ -249,7 +254,7 @@ if _background_path.exists():
         unsafe_allow_html=True,
     )
 
-st.title("Mutation Finder v1.14")
+st.title("Mutation Finder v1.15")
 st.caption("Ricerca di trial su ClinicalTrials.gov")
 
 with st.expander("Come funziona il matching", expanded=False):
@@ -341,6 +346,18 @@ for status_column, status_code in zip(status_columns, OPEN_STATUSES):
         ):
             selected_statuses.append(status_code)
 
+st.markdown("**Paesi selezionati**")
+geography_columns = st.columns(len(GEOGRAPHIC_GROUPS))
+selected_geographic_groups = []
+for geography_column, group_name in zip(geography_columns, GEOGRAPHIC_GROUPS):
+    with geography_column:
+        if st.checkbox(
+            group_name,
+            value=True,
+            key=f"mf_include_geography_{group_name}",
+        ):
+            selected_geographic_groups.append(group_name)
+
 status_signature = tuple(selected_statuses)
 if st.session_state.get("mf_status_signature") != status_signature:
     for key in [
@@ -350,10 +367,23 @@ if st.session_state.get("mf_status_signature") != status_signature:
         st.session_state.pop(key, None)
     st.session_state["mf_status_signature"] = status_signature
 
+geography_signature = tuple(selected_geographic_groups)
+if st.session_state.get("mf_geography_signature") != geography_signature:
+    for key in [
+        "mf_results", "mf_summary", "mf_input", "mf_input_mode",
+        "mf_pathology_filter", "mf_country_filter",
+    ]:
+        st.session_state.pop(key, None)
+    st.session_state["mf_geography_signature"] = geography_signature
+
 if not selected_statuses:
     st.warning("Seleziona almeno uno stato per avviare la ricerca.")
+if not selected_geographic_groups:
+    st.warning("Seleziona almeno un ambito geografico per avviare la ricerca.")
 
-run_disabled = input_df is None or input_df.empty or not selected_statuses
+run_disabled = (
+    input_df is None or input_df.empty or not selected_statuses or not selected_geographic_groups
+)
 if st.button("Avvia ricerca", type="primary", use_container_width=True, disabled=run_disabled):
     st.session_state.pop("mf_pathology_filter", None)
     st.session_state.pop("mf_country_filter", None)
@@ -422,8 +452,12 @@ if results is not None and summary is not None:
 
         rows_per_page = 60
         visible_rows = 15
-        pathology_options = get_pathology_options(flat)
-        country_options = get_country_options(results)
+        geographic_results = filter_results_by_geographic_groups(
+            results, selected_geographic_groups
+        )
+        geographic_flat = result_rows_for_export(geographic_results)
+        pathology_options = get_pathology_options(geographic_flat)
+        country_options = get_country_options(geographic_results)
 
         # The two local selectors sit beside each other; export actions remain at the right.
         control_cols = st.columns([2.3, 2.3, 0.9, 0.9], gap="small", vertical_alignment="bottom")
@@ -463,7 +497,7 @@ if results is not None and summary is not None:
 
         selected_pathologies = st.session_state.get("mf_pathology_filter", []) or []
         selected_countries = st.session_state.get("mf_country_filter", []) or []
-        country_filtered_results = filter_results_by_country(results, selected_countries)
+        country_filtered_results = filter_results_by_country(geographic_results, selected_countries)
         country_filtered_flat = result_rows_for_export(country_filtered_results)
         filtered_rows = filter_rows_by_pathology(country_filtered_flat, selected_pathologies)
         display_to_show = pd.DataFrame(
