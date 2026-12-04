@@ -7,6 +7,33 @@ from typing import Iterable
 import pandas as pd
 
 
+URL_CELL_RENDERER_JS = r"""
+function(params) {
+    if (!params.value) return "";
+    const rawUrl = String(params.value).trim();
+    let parsedUrl;
+    try {
+        parsedUrl = new URL(rawUrl);
+    } catch (error) {
+        return "";
+    }
+    // Only render links to the official ClinicalTrials.gov study pages.
+    if (parsedUrl.protocol !== "https:" || parsedUrl.hostname.toLowerCase() !== "clinicaltrials.gov") {
+        return "";
+    }
+    const safeHref = parsedUrl.href
+        .replace(/&/g, "&amp;")
+        .replace(/\"/g, "&quot;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    // Return HTML markup as a string. Returning an HTMLAnchorElement causes
+    // React error #31 in the Streamlit-AgGrid component when virtualized rows mount.
+    return '<a href="' + safeHref + '" target="_blank" rel="noopener noreferrer" ' +
+        'style="color:#A8D66D;text-decoration:underline;">Apri trial</a>';
+}
+"""
+
+
 def build_results_grid_options(columns: Iterable[str], page_size: int = 60) -> dict:
     """Build a Community AG Grid with a text filter on the study-title header only."""
     column_defs = []

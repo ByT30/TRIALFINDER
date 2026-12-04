@@ -1,4 +1,4 @@
-# Mutation Finder v1.11
+# Mutation Finder v1.12
 
 Applicazione Streamlit per cercare su ClinicalTrials.gov studi interventistici con almeno un centro in Italia, sulla base di geni e varianti molecolari.
 
@@ -73,3 +73,17 @@ Eseguire dalla cartella `mutation_finder`:
 ```bash
 python -m pytest -q
 ```
+
+
+### v1.12 – Fix scrolling in the results grid
+
+Fixed the React error that appeared while scrolling AG Grid rows. The ClinicalTrials.gov link cell renderer now returns an HTML string instead of a raw `HTMLAnchorElement`, and only renders links to `https://clinicaltrials.gov`. The molecular search, matching, filtering, grouping and exports are unchanged.
+
+
+## Version 1.12
+
+### Fix for scrolling the results table
+
+The URL cell renderer now returns an HTML string instead of returning a raw `HTMLAnchorElement`. The previous implementation could trigger React error #31 when AG Grid mounted virtualized rows during scrolling. Links are rendered only for HTTPS URLs on `clinicaltrials.gov`.
+
+The molecular search, matching rules, row grouping, header filtering, status filters, and exports are unchanged.

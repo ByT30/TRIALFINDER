@@ -12,7 +12,11 @@ from st_aggrid import AgGrid, DataReturnMode, JsCode
 from input_parser import parse_pasted_input
 from mutation_finder_core import OPEN_STATUSES, result_rows_for_export, search_mutations
 from pathology_filter import filter_rows_by_pathology, get_pathology_options
-from results_grid import build_results_grid_options, extract_grid_dataframe
+from results_grid import (
+    URL_CELL_RENDERER_JS,
+    build_results_grid_options,
+    extract_grid_dataframe,
+)
 
 st.set_page_config(page_title="Mutation Finder", page_icon="🧬", layout="wide")
 
@@ -450,17 +454,7 @@ if results is not None and summary is not None:
         # Its client-side text filter searches the full pathology-filtered dataset.
         grid_options = build_results_grid_options(cols, page_size=rows_per_page)
         # Keep the ClinicalTrials.gov destination clickable in the replacement grid.
-        url_renderer = JsCode('''            function(params) {
-                if (!params.value) return "";
-                const anchor = document.createElement("a");
-                anchor.href = String(params.value);
-                anchor.target = "_blank";
-                anchor.rel = "noopener noreferrer";
-                anchor.textContent = "Apri trial";
-                anchor.style.color = "#A8D66D";
-                return anchor;
-            }
-        ''')
+        url_renderer = JsCode(URL_CELL_RENDERER_JS)
         for column_def in grid_options["columnDefs"]:
             if column_def.get("field") == "URL":
                 column_def["cellRenderer"] = url_renderer

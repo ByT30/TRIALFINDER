@@ -41,3 +41,19 @@ def test_extract_filtered_dataframe_falls_back_when_no_data():
     fallback = pd.DataFrame([{"Titolo": "Uno"}])
     actual = extract_grid_dataframe(object(), fallback)
     assert actual.equals(fallback)
+
+
+def test_url_cell_renderer_returns_html_string_not_dom_element():
+    from results_grid import URL_CELL_RENDERER_JS
+
+    assert "document.createElement" not in URL_CELL_RENDERER_JS
+    assert "return anchor" not in URL_CELL_RENDERER_JS
+    assert "return '<a href=\"'" in URL_CELL_RENDERER_JS
+    assert "clinicaltrials.gov" in URL_CELL_RENDERER_JS
+
+
+def test_url_cell_renderer_validates_official_https_host():
+    from results_grid import URL_CELL_RENDERER_JS
+
+    assert 'parsedUrl.protocol !== "https:"' in URL_CELL_RENDERER_JS
+    assert 'parsedUrl.hostname.toLowerCase() !== "clinicaltrials.gov"' in URL_CELL_RENDERER_JS
