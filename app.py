@@ -66,8 +66,8 @@ if _background_path.exists():
             bottom: 0;
             left: 50%;
             transform: translateX(-50%);
-            width: min(98vw, 1750px);
-            background: rgba(0, 0, 0, 0.80);
+            width: min(94vw, 1600px);
+            background: rgba(0, 0, 0, 0.90);
         }}
         @media (max-width: 700px) {{
             [data-testid="stMain"] .block-container::before {{
@@ -76,7 +76,7 @@ if _background_path.exists():
         }}
         /* Remove Streamlit's reserved top header space and move the full page content upward.
            Adjust --mf-main-top-offset below to fine-tune the vertical position. */
-        :root {{ --mf-main-top-offset: -0.5rem; }}
+        :root {{ --mf-main-top-offset: -2.25rem; }}
         [data-testid="stDecoration"] {{
             display: none !important;
             height: 0 !important;
@@ -88,17 +88,11 @@ if _background_path.exists():
             min-height: 0 !important;
             padding: 0 !important;
             margin: 0 !important;
-            overflow: visible !important;
+            overflow: hidden !important;
             background: transparent !important;
             box-shadow: none !important;
             border: 0 !important;
             outline: 0 !important;
-        }}
-        [data-testid="stToolbar"] {{
-        position: fixed !important;
-        top: 12px !important;
-        right: 24px !important;
-        z-index: 999999 !important
         }}
         [data-testid="stAppViewContainer"],
         [data-testid="stMain"] {{
@@ -302,7 +296,7 @@ if _background_path.exists():
         unsafe_allow_html=True,
     )
 
-st.title("Trial Mutation Finder v1.17")
+st.title("Mutation Finder v1.17")
 st.caption("Ricerca di trial su ClinicalTrials.gov")
 
 with st.expander("Come funziona il matching", expanded=False):
