@@ -1,10 +1,10 @@
-# Mutation Finder v1.13
+# Mutation Finder v1.14
 
-Applicazione Streamlit per cercare su ClinicalTrials.gov studi interventistici con almeno un centro in Italia, sulla base di geni e varianti molecolari.
+Applicazione Streamlit per cercare su ClinicalTrials.gov studi interventistici in tutto il mondo, sulla base di geni e varianti molecolari.
 
 ## Ricerca molecolare
 
-- **Paese:** almeno una sede in Italia; nel report vengono mostrate le sedi italiane.
+- **Paese:** ricerca mondiale senza filtro geografico. Tutte le sedi e i Paesi dei centri sono conservati nel risultato.
 - **Tipologia:** `INTERVENTIONAL`.
 - **Stato:** selezionabile tramite cinque checkbox (`RECRUITING`, `NOT_YET_RECRUITING`, `ENROLLING_BY_INVITATION`, `ACTIVE_NOT_RECRUITING`, `SUSPENDED`).
 - **Ambito:** pan-tumorale; nessun filtro per istologia o plausibilità biologica.
@@ -21,6 +21,18 @@ Dopo la ricerca molecolare, l'app raccoglie le singole condizioni indicate nella
 - Se vengono selezionate più patologie, vengono mostrati gli studi che contengono almeno una delle condizioni selezionate.
 - Con la selezione vuota vengono mostrati tutti i risultati.
 - Il filtro agisce sui risultati già recuperati e non effettua nuove chiamate a ClinicalTrials.gov.
+
+
+## Filtro per Paese dei centri
+
+Dopo la ricerca molecolare, l'app raccoglie i Paesi associati alle sedi dei trial recuperati.
+
+- Il menu multiselezione `Paesi dei centri` consente di scegliere uno o più Paesi.
+- Con la selezione vuota vengono mostrati gli studi di tutto il mondo.
+- Se vengono selezionati più Paesi, sono mostrati gli studi che hanno almeno una sede in uno dei Paesi selezionati.
+- Quando un Paese è selezionato, città e centri nel report e nelle esportazioni vengono limitati alle sedi dei Paesi scelti.
+- Il filtro agisce localmente sui trial già recuperati e non effettua nuove chiamate a ClinicalTrials.gov.
+- Gli studi senza sedi pubblicate restano visibili quando non è selezionato alcun Paese; non possono comparire quando viene applicato un filtro geografico.
 
 ## Filtri per tutte le colonne della tabella
 
@@ -83,3 +95,8 @@ Il renderer dei link ClinicalTrials.gov restituisce markup HTML anziché un ogge
 ### v1.13 – Filtri su tutte le colonne
 
 Aggiunto il filtro testuale `Contains` nell'intestazione di ogni colonna della tabella, non soltanto in Titolo. È possibile combinare più filtri; ordinamento, paginazione, link ai trial ed esportazioni restano invariati.
+
+
+### v1.14 – Ricerca mondiale e filtro per Paese
+
+Rimosso il filtro geografico Italia dalle query e dai controlli locali. La ricerca comprende tutti i Paesi mantenendo i filtri di stato e tipologia `INTERVENTIONAL`. Tutte le sedi sono conservate nei risultati. Aggiunto il menu multiselezione `Paesi dei centri`, che filtra localmente gli studi e limita città/centri alle sedi dei Paesi selezionati.

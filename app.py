@@ -12,6 +12,7 @@ from st_aggrid import AgGrid, DataReturnMode, JsCode
 from input_parser import parse_pasted_input
 from mutation_finder_core import OPEN_STATUSES, result_rows_for_export, search_mutations
 from pathology_filter import filter_rows_by_pathology, get_pathology_options
+from country_filter import filter_results_by_country, get_country_options
 from results_grid import (
     URL_CELL_RENDERER_JS,
     build_results_grid_options,
@@ -248,7 +249,7 @@ if _background_path.exists():
         unsafe_allow_html=True,
     )
 
-st.title("Mutation Finder v1.13")
+st.title("Mutation Finder v1.14")
 st.caption("Ricerca di trial su ClinicalTrials.gov")
 
 with st.expander("Come funziona il matching", expanded=False):
@@ -257,11 +258,11 @@ with st.expander("Come funziona il matching", expanded=False):
         - **Variante esatta**: la variante cDNA (`c.`), la variante proteica HGVS (`p.`) e le eventuali forme abbreviate tra parentesi (ad es. `R1534*`) vengono cercate come termini separati, senza includere le parentesi. Il termine deve comparire vicino al gene nello stesso campo testuale.
         - **Gene-level**: il gene compare in titolo, criteri, descrizione, sintesi, patologie o interventi.
 
-        La ricerca è **pan-tumorale**, ma limitata a studi **INTERVENTIONAL** con almeno una sede in **Italia**.
+        La ricerca è **pan-tumorale** e comprende studi **INTERVENTIONAL** in tutto il mondo.
         L'obiettivo è produrre **suggerimenti esplorativi per la discussione interna**: non viene applicato un filtro
         di plausibilità biologica o di coerenza con la patologia. Possono quindi comparire associazioni deboli,
         indirette o non pertinenti, che dovranno essere valutate dai clinici.
-        Il matching molecolare è testuale e non dimostra l'eleggibilità: verificare sempre il record originale e il centro italiano.
+        Il matching molecolare è testuale e non dimostra l'eleggibilità: verificare sempre il record originale e i centri partecipanti.
         """
     )
 
@@ -287,7 +288,7 @@ input_signature = hashlib.sha256(pasted_text.encode("utf-8")).hexdigest()
 if st.session_state.get("mf_input_signature") != input_signature:
     for key in [
         "mf_results", "mf_summary", "mf_input", "mf_input_mode", "mf_mode",
-        "mf_pathology_filter",
+        "mf_pathology_filter", "mf_country_filter",
     ]:
         st.session_state.pop(key, None)
     st.session_state["mf_input_signature"] = input_signature
@@ -344,7 +345,7 @@ status_signature = tuple(selected_statuses)
 if st.session_state.get("mf_status_signature") != status_signature:
     for key in [
         "mf_results", "mf_summary", "mf_input", "mf_input_mode",
-        "mf_pathology_filter",
+        "mf_pathology_filter", "mf_country_filter",
     ]:
         st.session_state.pop(key, None)
     st.session_state["mf_status_signature"] = status_signature
@@ -355,6 +356,7 @@ if not selected_statuses:
 run_disabled = input_df is None or input_df.empty or not selected_statuses
 if st.button("Avvia ricerca", type="primary", use_container_width=True, disabled=run_disabled):
     st.session_state.pop("mf_pathology_filter", None)
+    st.session_state.pop("mf_country_filter", None)
     progress = st.progress(0)
     status_text = st.empty()
 
@@ -370,7 +372,7 @@ if st.button("Avvia ricerca", type="primary", use_container_width=True, disabled
         )
 
     try:
-        with st.spinner("Ricerca completa degli studi Interventional con sedi in Italia..."):
+        with st.spinner("Ricerca completa degli studi Interventional in tutto il mondo..."):
             results, summary = search_mutations(
                 input_df,
                 statuses=selected_statuses,
@@ -391,7 +393,7 @@ summary = st.session_state.get("mf_summary")
 if results is not None and summary is not None:
     st.subheader("Risultati della ricerca molecolare")
     m1, m2, m3 = st.columns(3)
-    m1.metric("Studi italiani Interventional aperti", summary["studies_retrieved"])
+    m1.metric("Studi Interventional aperti nel mondo", summary["studies_retrieved"])
     m2.metric("Corrispondenze", len(results))
     m3.metric("Geni interrogati", len(summary["terms"]))
 
@@ -421,9 +423,10 @@ if results is not None and summary is not None:
         rows_per_page = 60
         visible_rows = 15
         pathology_options = get_pathology_options(flat)
+        country_options = get_country_options(results)
 
-        # Keep the existing pathology selection and export buttons above the results grid.
-        control_cols = st.columns([3.2, 0.9, 0.9], gap="small", vertical_alignment="bottom")
+        # The two local selectors sit beside each other; export actions remain at the right.
+        control_cols = st.columns([2.3, 2.3, 0.9, 0.9], gap="small", vertical_alignment="bottom")
         with control_cols[0]:
             if pathology_options:
                 st.multiselect(
@@ -439,15 +442,33 @@ if results is not None and summary is not None:
                     disabled=True,
                     placeholder="Nessuna patologia disponibile",
                 )
+        with control_cols[1]:
+            if country_options:
+                st.multiselect(
+                    "Paesi dei centri",
+                    options=country_options,
+                    key="mf_country_filter",
+                    placeholder="Tutti i Paesi",
+                )
+            else:
+                st.multiselect(
+                    "Paesi dei centri",
+                    options=[],
+                    disabled=True,
+                    placeholder="Nessun Paese disponibile",
+                )
 
-        excel_slot = control_cols[1].empty()
-        csv_slot = control_cols[2].empty()
+        excel_slot = control_cols[2].empty()
+        csv_slot = control_cols[3].empty()
 
         selected_pathologies = st.session_state.get("mf_pathology_filter", []) or []
-        filtered_rows = filter_rows_by_pathology(flat, selected_pathologies)
+        selected_countries = st.session_state.get("mf_country_filter", []) or []
+        country_filtered_results = filter_results_by_country(results, selected_countries)
+        country_filtered_flat = result_rows_for_export(country_filtered_results)
+        filtered_rows = filter_rows_by_pathology(country_filtered_flat, selected_pathologies)
         display_to_show = pd.DataFrame(
             filtered_rows,
-            columns=list(flat[0].keys()) if flat else cols,
+            columns=list(country_filtered_flat[0].keys()) if country_filtered_flat else cols,
         )[cols]
 
         # Every result column has its own client-side text filter in the header.
@@ -462,8 +483,11 @@ if results is not None and summary is not None:
         pathology_token = hashlib.sha256(
             "|".join(sorted(selected_pathologies)).encode("utf-8")
         ).hexdigest()[:10]
+        country_token = hashlib.sha256(
+            "|".join(sorted(selected_countries)).encode("utf-8")
+        ).hexdigest()[:10]
         results_token = str(pd.util.hash_pandas_object(display_to_show, index=True).sum())
-        grid_key = f"mf_results_grid_{input_signature[:8]}_{pathology_token}_{results_token[:10]}"
+        grid_key = f"mf_results_grid_{input_signature[:8]}_{pathology_token}_{country_token}_{results_token[:10]}"
 
         grid_response = AgGrid(
             display_to_show,

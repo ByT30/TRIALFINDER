@@ -30,9 +30,9 @@ OPEN_STATUSES = [
 ]
 
 PAGE_SIZE = 100
-COUNTRY_FILTER = "Italy"
+COUNTRY_FILTER = "Worldwide"
 STUDY_TYPE_FILTER = "INTERVENTIONAL"
-ADVANCED_FILTER = 'AREA[StudyType]INTERVENTIONAL AND AREA[LocationCountry]"Italy"'
+ADVANCED_FILTER = "AREA[StudyType]INTERVENTIONAL"
 REQUEST_TIMEOUT = (10, 60)
 REQUEST_PAUSE_SECONDS = 0.08
 
@@ -348,13 +348,9 @@ def _metadata(study: dict) -> dict:
         "Interventi": "; ".join(interventions),
         "Ultimo aggiornamento": _get(status, "lastUpdatePostDateStruct", "date", default="") or _get(status, "studyFirstPostDateStruct", "date", default=""),
         "URL": f"https://clinicaltrials.gov/study/{nct}" if nct else "",
-        # Keep only Italian sites in the visible report. The API query already
-        # restricts studies to records with an Italian location; this local
-        # projection prevents foreign sites from cluttering the Italy-only output.
-        "locations": [
-            loc for loc in _extract_locations(study)
-            if str(loc.get("country", "")).strip().casefold() == "italy"
-        ],
+        # Preserve every site worldwide. The country selector in the UI can
+        # subsequently narrow a study to one or more countries without another API call.
+        "locations": _extract_locations(study),
     }
 
 
@@ -505,21 +501,14 @@ def _match_row_to_study(row: dict, sections: dict[str, str]) -> dict | None:
     }
 
 
-def _is_italian_interventional_open_study(study: dict, statuses: list[str] | None) -> bool:
-    """Defensive local enforcement of the requested trial filters."""
+def _is_interventional_open_study(study: dict, statuses: list[str] | None) -> bool:
+    """Defensive local enforcement of open-status and study-type filters worldwide."""
     proto = study.get("protocolSection", {}) or {}
     status = _get(proto, "statusModule", "overallStatus", default="")
     study_type = _get(proto, "designModule", "studyType", default="")
-    locations = _extract_locations(study)
-    has_italian_site = any(
-        str(loc.get("country", "")).strip().casefold() == "italy"
-        for loc in locations
-    )
     if statuses is not None and status not in statuses:
         return False
     if str(study_type).upper() != STUDY_TYPE_FILTER:
-        return False
-    if not has_italian_site:
         return False
     return True
 
@@ -617,9 +606,9 @@ def search_mutations(
                 pages_downloaded = page_no
                 total_for_term = total
                 for study in studies:
-                    # Defensively enforce status, study type, and at least one Italian
-                    # site locally as well as through the API filters.
-                    if not _is_italian_interventional_open_study(study, statuses):
+                    # Defensively enforce selected open status and study type locally.
+                    # No country restriction is applied: retain sites worldwide.
+                    if not _is_interventional_open_study(study, statuses):
                         continue
                     nct = _get(study, "protocolSection", "identificationModule", "nctId", default="")
                     if not nct or nct in processed_nct_ids:
