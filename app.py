@@ -88,11 +88,17 @@ if _background_path.exists():
             min-height: 0 !important;
             padding: 0 !important;
             margin: 0 !important;
-            overflow: hidden !important;
+            overflow: visible !important;
             background: transparent !important;
             box-shadow: none !important;
             border: 0 !important;
             outline: 0 !important;
+        }}
+        [data-testid="stToolbar"] {{
+        position: fixed !important;
+        top: 12px !important;
+        right: 24px !important;
+        z-index: 999999 !important
         }}
         [data-testid="stAppViewContainer"],
         [data-testid="stMain"] {{
