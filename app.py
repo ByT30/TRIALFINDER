@@ -72,12 +72,40 @@ if _background_path.exists():
             padding: 8px 10px;
             border-radius: 7px;
         }}
+
+        /* Softer site accent for selected settings and primary actions. */
+        :root {{ --mf-soft-green: #A8D66D; --mf-soft-green-hover: #B8E47F; }}
+        input[type="checkbox"] {{ accent-color: var(--mf-soft-green) !important; }}
+        [data-baseweb="checkbox"] input:checked + div,
+        [data-testid="stCheckbox"] input:checked {{ accent-color: var(--mf-soft-green) !important; }}
+        [data-baseweb="checkbox"] div[role="checkbox"][aria-checked="true"] {{
+            background-color: var(--mf-soft-green) !important;
+            border-color: var(--mf-soft-green) !important;
+        }}
+        [data-baseweb="checkbox"] div[role="checkbox"][aria-checked="true"] svg {{
+            color: #101508 !important;
+            fill: #101508 !important;
+        }}
+        [data-testid="stBaseButton-primary"],
+        .stButton button[kind="primary"],
+        .stDownloadButton button[kind="primary"] {{
+            background: var(--mf-soft-green) !important;
+            border-color: var(--mf-soft-green) !important;
+            color: #101508 !important;
+        }}
+        [data-testid="stBaseButton-primary"]:hover,
+        .stButton button[kind="primary"]:hover,
+        .stDownloadButton button[kind="primary"]:hover {{
+            background: var(--mf-soft-green-hover) !important;
+            border-color: var(--mf-soft-green-hover) !important;
+            color: #101508 !important;
+        }}
         </style>
         """,
         unsafe_allow_html=True,
     )
 
-st.title("Mutation Finder v1.3")
+st.title("Mutation Finder v1.4")
 st.caption("Ricerca di trial interventional con almeno un centro in Italia su ClinicalTrials.gov")
 
 with st.expander("Come funziona il matching", expanded=False):
@@ -213,7 +241,6 @@ results = st.session_state.get("mf_results")
 summary = st.session_state.get("mf_summary")
 
 if results is not None and summary is not None:
-    st.divider()
     st.subheader("3. Risultati della ricerca molecolare")
     m1, m2, m3 = st.columns(3)
     m1.metric("Studi italiani Interventional aperti", summary["studies_retrieved"])
@@ -242,7 +269,11 @@ if results is not None and summary is not None:
         pathology_options = get_pathology_options(flat)
 
         # Compact control row: page selector, pathology filter, then exports at far right.
-        control_cols = st.columns([0.85, 3.4, 0.18, 1.45, 1.1], gap="small")
+        control_cols = st.columns(
+            [0.85, 3.4, 0.18, 1.45, 1.1],
+            gap="small",
+            vertical_alignment="bottom",
+        )
         with control_cols[1]:
             if pathology_options:
                 st.multiselect(
