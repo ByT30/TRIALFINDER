@@ -1,4 +1,4 @@
-# Mutation Finder v1.16
+# Mutation Finder v1.17
 
 Applicazione Streamlit per cercare su ClinicalTrials.gov studi interventistici in tutto il mondo, sulla base di geni e varianti molecolari.
 
@@ -107,3 +107,8 @@ Aggiunti in Impostazioni i checkbox `Italia`, `Europa` e `Resto del mondo`, sele
 ### v1.16 – Pannello centrale continuo
 
 Lo sfondo esterno passa ad antracite; aggiunto un pannello nero al 90% di opacità dietro l'intero contenuto della pagina, esteso per tutta l'altezza del contenitore principale. Il motivo decorativo rimane visibile nei margini laterali durante lo scorrimento. Nessuna modifica ai controlli, al layout interno, ai filtri o al motore di ricerca.
+
+
+### v1.17 – Pannello centrale unico
+
+Rimossi gli sfondi neri individuali da testi, titoli, didascalie, etichette dei widget e metriche. Tutti i contenuti ordinari restano trasparenti e poggiano sull'unico pannello centrale nero al 90% di opacità, continuo per tutta l'altezza del contenitore principale. Lo sfondo antracite decorato resta visibile soltanto nei margini laterali. I banner funzionali di riconoscimento input (`mf-alert`) mantengono il proprio colore semantico; non vengono trasformati in riquadri neri separati.

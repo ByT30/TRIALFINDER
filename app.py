@@ -172,41 +172,35 @@ if _background_path.exists():
             color: #FFFFFF !important;
         }}
 
-        /* Opaque black backing keeps ordinary text readable over the kiwi pattern. */
-        [data-testid="stMarkdownContainer"] {{
-            display: inline-block;
-            max-width: 100%;
-            background: rgba(0, 0, 0, 0.94) !important;
-            padding: 3px 7px;
-            border-radius: 5px;
+        /* All page content sits on one continuous central panel.
+           Individual text, heading, label and metric elements stay transparent:
+           no separate black banners or rounded backing boxes. */
+        [data-testid="stMarkdownContainer"],
+        [data-testid="stHeading"],
+        [data-testid="stCaptionContainer"],
+        [data-testid="stWidgetLabel"],
+        [data-testid="stWidgetLabel"] > div,
+        [data-testid="stMetric"] {{
+            background: transparent !important;
+            background-color: transparent !important;
+            border: 0 !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+        }}
+        [data-testid="stMarkdownContainer"],
+        [data-testid="stWidgetLabel"] > div {{
+            padding: 0 !important;
         }}
         [data-testid="stHeading"] {{
-            width: fit-content;
-            max-width: 100%;
-            background: rgba(0, 0, 0, 0.94) !important;
-            padding: 2px 7px;
-            border-radius: 5px;
+            padding: 0 !important;
             margin-bottom: 0 !important;
         }}
         [data-testid="stCaptionContainer"] {{
-            display: inline-block;
-            max-width: 100%;
-            background: rgba(0, 0, 0, 0.94) !important;
-            padding: 2px 7px;
-            border-radius: 5px;
+            padding: 0 !important;
             margin-top: -0.55rem !important;
         }}
-        [data-testid="stWidgetLabel"] > div {{
-            display: inline-block;
-            max-width: 100%;
-            background: rgba(0, 0, 0, 0.94) !important;
-            padding: 2px 6px;
-            border-radius: 4px;
-        }}
         [data-testid="stMetric"] {{
-            background: rgba(0, 0, 0, 0.94) !important;
             padding: 8px 10px;
-            border-radius: 7px;
         }}
 
         /* Softer site accent for selected settings and primary actions. */
@@ -277,7 +271,7 @@ if _background_path.exists():
         unsafe_allow_html=True,
     )
 
-st.title("Mutation Finder v1.15")
+st.title("Mutation Finder v1.17")
 st.caption("Ricerca di trial su ClinicalTrials.gov")
 
 with st.expander("Come funziona il matching", expanded=False):
