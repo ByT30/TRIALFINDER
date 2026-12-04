@@ -83,7 +83,7 @@ if _background_path.exists():
             outline: 0 !important;
         }}
         [data-testid=\"stAppViewContainer\"] .main .block-container {{
-            padding-top: 0.65rem !important;
+            padding-top: 0.9rem !important;
         }}
 
         /* High-contrast typography: use pure white for all ordinary page text. */
