@@ -492,10 +492,13 @@ def _match_row_to_study(row: dict, sections: dict[str, str]) -> dict | None:
         return None
 
     match_level = "Variante esatta" if exact_areas else "Gene-level"
+    is_exact = match_level == "Variante esatta"
     return {
         "Gene": gene,
-        "Variante cDNA": row.get("cdna", ""),
-        "Variante aminoacidica": row.get("protein", ""),
+        # Never expose an input variant for a gene-level result: it did not
+        # contribute to that match.
+        "Variante cDNA": row.get("cdna", "") if is_exact else "",
+        "Variante aminoacidica": row.get("protein", "") if is_exact else "",
         "Matching": match_level,
         "Variante esatta nei criteri": "Sì" if "Criteri di eleggibilità" in exact_areas else "No",
         "Gene nei criteri": "Sì" if "Criteri di eleggibilità" in gene_areas else "No",
@@ -519,6 +522,64 @@ def _is_italian_interventional_open_study(study: dict, statuses: list[str] | Non
     if not has_italian_site:
         return False
     return True
+
+
+def collapse_results_by_study_gene_matching(results: list[dict]) -> list[dict]:
+    """Collapse duplicate rows by NCT ID + gene + matching category.
+
+    Exact matches for different variants of the same gene are grouped into one
+    row, with all distinct cDNA/protein variants retained. Gene-level matches
+    are grouped separately and never display input variants. If the same study
+    and gene has both exact and gene-level matches, two rows are preserved.
+    Different genes are always kept on separate rows.
+    """
+    grouped: dict[tuple[str, str, str], dict] = {}
+
+    def _append_unique(target: list[str], value: object) -> None:
+        text = str(value or "").strip()
+        if text and text not in target:
+            target.append(text)
+
+    for source in results:
+        nct_id = str(source.get("NCT ID", "") or "").strip()
+        gene = str(source.get("Gene", "") or "").strip().upper()
+        matching = str(source.get("Matching", "") or "").strip()
+        key = (nct_id, gene, matching)
+
+        if key not in grouped:
+            row = dict(source)
+            row["_cdna_values"] = []
+            row["_protein_values"] = []
+            grouped[key] = row
+
+        target = grouped[key]
+        if matching == "Variante esatta":
+            _append_unique(target["_cdna_values"], source.get("Variante cDNA", ""))
+            _append_unique(target["_protein_values"], source.get("Variante aminoacidica", ""))
+        else:
+            # This also covers Gene-level: no variant is attributed to it.
+            target["Variante cDNA"] = ""
+            target["Variante aminoacidica"] = ""
+
+        for flag in ("Variante esatta nei criteri", "Gene nei criteri"):
+            if str(source.get(flag, "")).strip().casefold() == "sì":
+                target[flag] = "Sì"
+            elif flag not in target:
+                target[flag] = str(source.get(flag, "") or "No")
+
+    collapsed: list[dict] = []
+    for row in grouped.values():
+        cdna_values = row.pop("_cdna_values", [])
+        protein_values = row.pop("_protein_values", [])
+        if row.get("Matching") == "Variante esatta":
+            row["Variante cDNA"] = "; ".join(cdna_values)
+            row["Variante aminoacidica"] = "; ".join(protein_values)
+        else:
+            row["Variante cDNA"] = ""
+            row["Variante aminoacidica"] = ""
+        collapsed.append(row)
+
+    return collapsed
 
 
 def search_mutations(
@@ -614,7 +675,9 @@ def search_mutations(
         if request_pause and idx < len(terms):
             time.sleep(request_pause)
 
-    unique_results = list(unique_results_by_key.values())
+    unique_results = collapse_results_by_study_gene_matching(
+        list(unique_results_by_key.values())
+    )
     level_order = {"Variante esatta": 0, "Gene-level": 1}
     unique_results.sort(key=lambda r: (
         level_order.get(r.get("Matching", ""), 9),
