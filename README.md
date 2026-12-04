@@ -1,4 +1,4 @@
-# Mutation Finder v1.7
+# Mutation Finder v1.8
 
 Applicazione Streamlit per cercare su ClinicalTrials.gov studi interventistici con almeno un centro in Italia, sulla base di geni e varianti molecolari. Dopo la ricerca, i risultati possono essere filtrati usando le singole patologie riportate da ClinicalTrials.gov.
 
@@ -80,3 +80,7 @@ La versione 1.2 ha introdotto lo sfondo nero con illustrazioni di kiwi in verde 
 
 - Il testo ordinario dell'interfaccia, incluse intestazioni, descrizioni, etichette, checkbox, selezioni, metriche e testo della tabella, utilizza il bianco puro `#FFFFFF` per migliorare il contrasto sullo sfondo nero.
 - I testi dei pulsanti mantengono il colore scuro già previsto sul verde tenue, per conservare il contrasto dei controlli principali.
+
+
+### v1.8
+- Il messaggio di riconoscimento della tabella molecolare mantiene un solo banner verde: rimosso lo sfondo nero interno al testo dell’avviso.

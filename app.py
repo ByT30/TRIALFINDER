@@ -88,7 +88,26 @@ if _background_path.exists():
             color: #101508 !important;
         }}
 
-        /* Opaque black backing keeps text readable over the kiwi pattern. */
+        /* Success alerts: keep Streamlit's single green banner and remove the
+           inner black Markdown backing. Use the same green text treatment as v1.6. */
+        /* Leave the native Streamlit success banner green. */
+        .stApp [data-testid="stAlert"] [data-testid="stMarkdownContainer"],
+        .stApp [data-testid="stAlert"] [data-testid="stMarkdownContainer"] * {{
+            display: block !important;
+            max-width: 100% !important;
+            background: transparent !important;
+            background-color: transparent !important;
+            color: #2E7D32 !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            border-radius: 0 !important;
+        }}
+        .stApp [data-testid="stAlert"] svg {{
+            color: #2E7D32 !important;
+            fill: #2E7D32 !important;
+        }}
+
+        /* Opaque black backing keeps ordinary text readable over the kiwi pattern. */
         [data-testid="stMarkdownContainer"] {{
             display: inline-block;
             max-width: 100%;
@@ -193,7 +212,7 @@ if _background_path.exists():
         unsafe_allow_html=True,
     )
 
-st.title("Mutation Finder v1.7")
+st.title("Mutation Finder v1.8")
 st.caption("Ricerca di trial su ClinicalTrials.gov")
 
 with st.expander("Come funziona il matching", expanded=False):
