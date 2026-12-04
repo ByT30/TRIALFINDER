@@ -46,6 +46,48 @@ if _background_path.exists():
             padding-top: 0.35rem !important;
         }}
 
+        /* High-contrast typography: use pure white for all ordinary page text. */
+        .stApp,
+        .stApp h1,
+        .stApp h2,
+        .stApp h3,
+        .stApp h4,
+        .stApp p,
+        .stApp span,
+        .stApp label,
+        .stApp li,
+        .stApp strong,
+        .stApp em,
+        .stApp [data-testid="stMarkdownContainer"],
+        .stApp [data-testid="stMarkdownContainer"] *,
+        .stApp [data-testid="stHeading"] *,
+        .stApp [data-testid="stCaptionContainer"] *,
+        .stApp [data-testid="stWidgetLabel"] *,
+        .stApp [data-testid="stMetric"] *,
+        .stApp [data-testid="stAlert"] *,
+        .stApp [data-testid="stCheckbox"] *,
+        .stApp [data-testid="stRadio"] *,
+        .stApp [data-baseweb="select"] *,
+        .stApp input,
+        .stApp textarea,
+        .stApp [data-testid="stDataFrame"] {{
+            color: #FFFFFF !important;
+        }}
+        /* Streamlit's canvas-based dataframe uses these text tokens. */
+        .stApp [data-testid="stDataFrame"] {{
+            --gdg-text-dark: #FFFFFF;
+            --gdg-text-medium: #FFFFFF;
+            --gdg-text-light: #FFFFFF;
+        }}
+        /* Keep dark text on the pale-green primary action buttons. */
+        .stApp [data-testid="stBaseButton-primary"] *,
+        .stApp [data-testid="stButton"] button[kind="primary"] *,
+        .stApp [data-testid="stDownloadButton"] button *,
+        .stApp .stButton button[kind="primary"] *,
+        .stApp .stDownloadButton button * {{
+            color: #101508 !important;
+        }}
+
         /* Opaque black backing keeps text readable over the kiwi pattern. */
         [data-testid="stMarkdownContainer"] {{
             display: inline-block;
@@ -151,7 +193,7 @@ if _background_path.exists():
         unsafe_allow_html=True,
     )
 
-st.title("Mutation Finder v1.5")
+st.title("Mutation Finder v1.7")
 st.caption("Ricerca di trial su ClinicalTrials.gov")
 
 with st.expander("Come funziona il matching", expanded=False):
@@ -168,7 +210,7 @@ with st.expander("Come funziona il matching", expanded=False):
         """
     )
 
-st.subheader("1. Incolla geni o profilo molecolare")
+st.subheader("Incolla geni o profilo molecolare")
 st.markdown(
     "Puoi incollare una semplice lista di geni (uno per riga) **oppure** copiare direttamente da Excel l'intera "
     "tabella NGS, includendo la riga delle intestazioni. Per il matching variante-specifico usa la tabella completa."
@@ -217,7 +259,7 @@ if pasted_text.strip():
     except Exception as exc:
         st.error(str(exc))
 
-st.subheader("2. Impostazioni")
+st.subheader("Impostazioni")
 st.markdown("**Stati dello studio da includere**")
 status_labels = {
     "RECRUITING": "Recruiting",
@@ -287,7 +329,7 @@ results = st.session_state.get("mf_results")
 summary = st.session_state.get("mf_summary")
 
 if results is not None and summary is not None:
-    st.subheader("3. Risultati della ricerca molecolare")
+    st.subheader("Risultati della ricerca molecolare")
     m1, m2, m3 = st.columns(3)
     m1.metric("Studi italiani Interventional aperti", summary["studies_retrieved"])
     m2.metric("Corrispondenze", len(results))
@@ -316,7 +358,7 @@ if results is not None and summary is not None:
 
         # Compact control row: page selector, pathology filter, then exports at far right.
         control_cols = st.columns(
-            [0.85, 3.4, 0.18, 1.45, 1.1],
+            [0.85, 1.7, 2.7, 0.9, 0.9],
             gap="small",
             vertical_alignment="bottom",
         )
