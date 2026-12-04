@@ -76,7 +76,7 @@ if _background_path.exists():
         }}
         /* Remove Streamlit's reserved top header space and move the full page content upward.
            Adjust --mf-main-top-offset below to fine-tune the vertical position. */
-        :root {{ --mf-main-top-offset: -1rem; }}
+        :root {{ --mf-main-top-offset: -0.5rem; }}
         [data-testid="stDecoration"] {{
             display: none !important;
             height: 0 !important;
@@ -296,7 +296,7 @@ if _background_path.exists():
         unsafe_allow_html=True,
     )
 
-st.title("Mutation Finder v1.17")
+st.title("Trial Mutation Finder v1.17")
 st.caption("Ricerca di trial su ClinicalTrials.gov")
 
 with st.expander("Come funziona il matching", expanded=False):
