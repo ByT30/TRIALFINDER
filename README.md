@@ -1,4 +1,4 @@
-# Mutation Finder v1.12
+# Mutation Finder v1.13
 
 Applicazione Streamlit per cercare su ClinicalTrials.gov studi interventistici con almeno un centro in Italia, sulla base di geni e varianti molecolari.
 
@@ -22,17 +22,16 @@ Dopo la ricerca molecolare, l'app raccoglie le singole condizioni indicate nella
 - Con la selezione vuota vengono mostrati tutti i risultati.
 - Il filtro agisce sui risultati già recuperati e non effettua nuove chiamate a ClinicalTrials.gov.
 
-## Filtro del titolo nella tabella
+## Filtri per tutte le colonne della tabella
 
-La tabella dei risultati usa **streamlit-aggrid** al posto del dataframe nativo di Streamlit, perché quest'ultimo non consente di aggiungere un filtro testuale personalizzato al menu dell'intestazione.
+La tabella dei risultati usa **streamlit-aggrid** al posto del dataframe nativo di Streamlit, così ogni colonna dispone di un filtro direttamente nella propria intestazione.
 
-- Nella colonna **Titolo** è disponibile l'icona del filtro nell'intestazione.
-- Cliccando l'icona si apre il filtro testuale `Contains`, nel quale inserire una parte del nome dello studio.
-- Il filtro è applicato a tutti i risultati della patologia selezionata, non soltanto alla pagina attualmente visibile.
+- Tutte le colonne, inclusi Matching, Gene, Variante cDNA, NCT ID, Patologie, Titolo, Stato, Fase, Interventi, città, centri, data e URL, dispongono di un filtro testuale `Contains`.
+- Cliccando l'icona del filtro nell'intestazione si può cercare una parte del contenuto di quella colonna.
+- È possibile applicare contemporaneamente filtri su più colonne.
+- I filtri agiscono su tutti i risultati della patologia selezionata, non soltanto sulla pagina attualmente visibile.
 - Le esportazioni Excel e CSV includono le righe filtrate e rispettano l'ordinamento corrente.
-- Gli altri campi mantengono l'ordinamento per colonna; non hanno un filtro testuale dedicato.
-
-**Nota sull'interfaccia:** il filtro viene aperto dall'icona dedicata nell'intestazione della colonna Titolo. Non è un elemento aggiunto al menu contestuale nativo di `st.dataframe`, che non è personalizzabile; la tabella usa quindi un componente grid dedicato.
+- I filtri utilizzano le funzionalità Community di AG Grid; non sono richiesti moduli Enterprise.
 
 ## Tabella ed esportazione
 
@@ -75,15 +74,12 @@ python -m pytest -q
 ```
 
 
-### v1.12 – Fix scrolling in the results grid
+## Cronologia versioni
 
-Fixed the React error that appeared while scrolling AG Grid rows. The ClinicalTrials.gov link cell renderer now returns an HTML string instead of a raw `HTMLAnchorElement`, and only renders links to `https://clinicaltrials.gov`. The molecular search, matching, filtering, grouping and exports are unchanged.
+### v1.12 – Fix scorrimento tabella
 
+Il renderer dei link ClinicalTrials.gov restituisce markup HTML anziché un oggetto `HTMLAnchorElement`, evitando l'errore React #31 quando AG Grid monta le righe durante lo scorrimento. I link vengono mostrati soltanto per URL HTTPS sul dominio ufficiale `clinicaltrials.gov`.
 
-## Version 1.12
+### v1.13 – Filtri su tutte le colonne
 
-### Fix for scrolling the results table
-
-The URL cell renderer now returns an HTML string instead of returning a raw `HTMLAnchorElement`. The previous implementation could trigger React error #31 when AG Grid mounted virtualized rows during scrolling. Links are rendered only for HTTPS URLs on `clinicaltrials.gov`.
-
-The molecular search, matching rules, row grouping, header filtering, status filters, and exports are unchanged.
+Aggiunto il filtro testuale `Contains` nell'intestazione di ogni colonna della tabella, non soltanto in Titolo. È possibile combinare più filtri; ordinamento, paginazione, link ai trial ed esportazioni restano invariati.

@@ -248,7 +248,7 @@ if _background_path.exists():
         unsafe_allow_html=True,
     )
 
-st.title("Mutation Finder v1.11")
+st.title("Mutation Finder v1.13")
 st.caption("Ricerca di trial su ClinicalTrials.gov")
 
 with st.expander("Come funziona il matching", expanded=False):
@@ -450,8 +450,8 @@ if results is not None and summary is not None:
             columns=list(flat[0].keys()) if flat else cols,
         )[cols]
 
-        # The study-name filter is part of the Titolo column header menu in AgGrid.
-        # Its client-side text filter searches the full pathology-filtered dataset.
+        # Every result column has its own client-side text filter in the header.
+        # Filters search the full pathology-filtered dataset, not only the visible page.
         grid_options = build_results_grid_options(cols, page_size=rows_per_page)
         # Keep the ClinicalTrials.gov destination clickable in the replacement grid.
         url_renderer = JsCode(URL_CELL_RENDERER_JS)

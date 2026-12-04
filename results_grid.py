@@ -1,4 +1,4 @@
-"""AG Grid configuration for interactive study-result column filters."""
+"""AG Grid configuration with text filters on every result column."""
 
 from __future__ import annotations
 
@@ -35,35 +35,34 @@ function(params) {
 
 
 def build_results_grid_options(columns: Iterable[str], page_size: int = 60) -> dict:
-    """Build a Community AG Grid with a text filter on the study-title header only."""
+    """Build a Community AG Grid with a text filter in every column header.
+
+    All result fields are intentionally filtered as text: this provides the same
+    Contains search interaction for identifiers, genes, variants, trial status,
+    phase, pathology, centers, dates, and the underlying ClinicalTrials.gov URL.
+    """
     column_defs = []
+    common_filter_params = {
+        "filterOptions": ["contains"],
+        "defaultOption": "contains",
+        "maxNumConditions": 1,
+        "buttons": ["reset", "apply"],
+        "debounceMs": 300,
+    }
+
     for column in columns:
         definition = {
             "field": column,
             "headerName": column,
             "sortable": True,
             "resizable": True,
-            "filter": False,
+            "filter": "agTextColumnFilter",
+            "filterParams": dict(common_filter_params),
+            "suppressHeaderFilterButton": False,
+            "floatingFilter": False,
             "wrapHeaderText": True,
             "autoHeaderHeight": True,
         }
-        if column == "Titolo":
-            definition.update({
-                "filter": "agTextColumnFilter",
-                "filterParams": {
-                    "filterOptions": ["contains"],
-                    "defaultOption": "contains",
-                    "maxNumConditions": 1,
-                    "buttons": ["reset", "apply"],
-                    "debounceMs": 300,
-                },
-                # In AG Grid Community, this header filter button opens the
-                # text-filter popup. It is separate from the Enterprise column menu.
-                "suppressHeaderFilterButton": False,
-                "floatingFilter": False,
-            })
-        elif column == "URL":
-            definition["filter"] = False
         column_defs.append(definition)
 
     return {
@@ -71,7 +70,8 @@ def build_results_grid_options(columns: Iterable[str], page_size: int = 60) -> d
         "defaultColDef": {
             "sortable": True,
             "resizable": True,
-            "filter": False,
+            "filter": "agTextColumnFilter",
+            "filterParams": dict(common_filter_params),
             "suppressMovable": False,
         },
         "pagination": True,

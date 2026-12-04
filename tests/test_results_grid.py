@@ -1,22 +1,42 @@
-from results_grid import build_results_grid_options, extract_grid_dataframe
 import pandas as pd
 
-
-def test_title_column_has_contains_text_filter_in_header_menu():
-    options = build_results_grid_options(["Matching", "Gene", "Titolo", "NCT ID"])
-    title = next(c for c in options["columnDefs"] if c["field"] == "Titolo")
-    assert title["filter"] == "agTextColumnFilter"
-    assert title["filterParams"]["filterOptions"] == ["contains"]
-    assert title["suppressHeaderFilterButton"] is False
-    assert title["floatingFilter"] is False
+from results_grid import build_results_grid_options, extract_grid_dataframe
 
 
-def test_other_columns_do_not_get_text_filter():
-    options = build_results_grid_options(["Gene", "Titolo", "NCT ID"])
-    gene = next(c for c in options["columnDefs"] if c["field"] == "Gene")
-    nct = next(c for c in options["columnDefs"] if c["field"] == "NCT ID")
-    assert gene["filter"] is False
-    assert nct["filter"] is False
+def test_every_column_has_a_contains_text_filter_in_its_header():
+    columns = [
+        "Matching",
+        "Gene",
+        "Variante cDNA",
+        "NCT ID",
+        "Patologie",
+        "Titolo",
+        "Stato (IT)",
+        "Fase",
+        "Interventi",
+        "Variante esatta nei criteri",
+        "Gene nei criteri",
+        "Città dei centri",
+        "Centri (max 10)",
+        "Ultimo aggiornamento",
+        "URL",
+    ]
+    options = build_results_grid_options(columns)
+
+    assert [c["field"] for c in options["columnDefs"]] == columns
+    for column in options["columnDefs"]:
+        assert column["filter"] == "agTextColumnFilter", column["field"]
+        assert column["filterParams"]["filterOptions"] == ["contains"]
+        assert column["filterParams"]["defaultOption"] == "contains"
+        assert column["suppressHeaderFilterButton"] is False
+        assert column["floatingFilter"] is False
+
+
+def test_url_column_is_filterable_even_with_custom_cell_renderer():
+    options = build_results_grid_options(["Titolo", "URL"])
+    url = next(c for c in options["columnDefs"] if c["field"] == "URL")
+    assert url["filter"] == "agTextColumnFilter"
+    assert url["filterParams"]["filterOptions"] == ["contains"]
 
 
 def test_grid_keeps_60_rows_per_page():
