@@ -25,9 +25,10 @@ def test_three_letter_protein_alias_conversion_preserves_hgvs_prefix():
     aliases = variant_aliases("p.Tyr107Ter (Y107*)", "c.321C>G")
     assert "p.Tyr107Ter" in aliases
     assert "p.Y107*" in aliases
+    assert "Y107*" in aliases
     assert "c.321C>G" in aliases
-    assert "Y107*" not in aliases
     assert "321C>G" not in aliases
+    assert all("(" not in alias and ")" not in alias for alias in aliases)
 
 
 def test_frameshift_three_letter_conversion_preserves_prefix():
@@ -62,23 +63,57 @@ def test_exact_variant_match_requires_gene_near_variant():
     assert result["Gene nei criteri"] == "Sì"
 
 
-def test_short_parenthetical_variant_tokens_are_not_exact_matches():
+def test_parenthetical_short_form_is_separate_exact_match_term_without_brackets():
+    aliases = variant_aliases("p.Asn5Asp (N5D)", "c.13A>G")
+    assert "p.Asn5Asp" in aliases
+    assert "p.N5D" in aliases
+    assert "N5D" in aliases
+    assert "c.13A>G" in aliases
+    assert "(N5D)" not in aliases
+    assert all("(" not in alias and ")" not in alias for alias in aliases)
+
     row = {
         "gene": "OR4M2", "cdna": "c.13A>G", "protein": "p.Asn5Asp (N5D)",
         "classification": "VUS", "escat": "", "vaf": "21%",
     }
-    # This resembles the false-positive pattern in the previous output: short
-    # tokens can occur in unrelated protocol text. They must not be enough.
     sections = {
-        "Titolo": "A study of CMV infection; variant notation N5D and 13A>G appears in a reference.",
-        "Criteri di eleggibilità": "Participants with documented CMV infection may enroll.",
+        "Titolo": "A study of OR4M2 N5D-mutated tumors.",
+        "Criteri di eleggibilità": "Participants with advanced solid tumors may enroll.",
         "Descrizione": "",
         "Sintesi": "",
-        "Patologie": "Cytomegalovirus Infection",
-        "Interventi": "Letermovir; valganciclovir",
+        "Patologie": "Solid tumors",
+        "Interventi": "Study drug",
     }
     result = _match_row_to_study(row, sections)
-    assert result is None
+    assert result is not None
+    assert result["Matching"] == "Variante esatta"
+
+
+def test_nf1_parenthetical_alias_matches_independently_without_parentheses():
+    row = {
+        "gene": "NF1", "cdna": "c.4600C>T", "protein": "p.Arg1534Ter (R1534*)",
+        "classification": "Pathogenic", "escat": "IIIA", "vaf": "44%",
+    }
+    aliases = variant_aliases(row["protein"], row["cdna"])
+    assert "p.Arg1534Ter" in aliases
+    assert "p.R1534*" in aliases
+    assert "R1534*" in aliases
+    assert "c.4600C>T" in aliases
+    assert "(R1534*)" not in aliases
+    assert all("(" not in alias and ")" not in alias for alias in aliases)
+
+    sections = {
+        "Titolo": "A targeted study for NF1-altered solid tumors.",
+        "Criteri di eleggibilità": "Participants with NF1 R1534* alteration are eligible.",
+        "Descrizione": "",
+        "Sintesi": "",
+        "Patologie": "Solid tumors",
+        "Interventi": "Study drug",
+    }
+    result = _match_row_to_study(row, sections)
+    assert result is not None
+    assert result["Matching"] == "Variante esatta"
+    assert result["Variante esatta nei criteri"] == "Sì"
 
 
 def test_variant_without_gene_context_is_not_exact_match():
@@ -126,6 +161,8 @@ def test_gene_level_when_no_exact_variant():
     result = _match_row_to_study(row, sections)
     assert result is not None
     assert result["Matching"] == "Gene-level"
+    assert result["Variante cDNA"] == ""
+    assert result["Variante aminoacidica"] == ""
 
 
 

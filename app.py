@@ -4,14 +4,15 @@ from io import BytesIO
 from pathlib import Path
 import base64
 import hashlib
-import math
 
 import pandas as pd
 import streamlit as st
+from st_aggrid import AgGrid, DataReturnMode, JsCode
 
 from input_parser import parse_pasted_input
 from mutation_finder_core import OPEN_STATUSES, result_rows_for_export, search_mutations
 from pathology_filter import filter_rows_by_pathology, get_pathology_options
+from results_grid import build_results_grid_options, extract_grid_dataframe
 
 st.set_page_config(page_title="Mutation Finder", page_icon="🧬", layout="wide")
 
@@ -243,7 +244,7 @@ if _background_path.exists():
         unsafe_allow_html=True,
     )
 
-st.title("Mutation Finder v1.9")
+st.title("Mutation Finder v1.11")
 st.caption("Ricerca di trial su ClinicalTrials.gov")
 
 with st.expander("Come funziona il matching", expanded=False):
@@ -277,12 +278,12 @@ pasted_text = st.text_area(
     placeholder=placeholder,
 )
 
-# Clear results and the pathology filter when a new molecular input is pasted.
+# Clear results and all result filters when a new molecular input is pasted.
 input_signature = hashlib.sha256(pasted_text.encode("utf-8")).hexdigest()
 if st.session_state.get("mf_input_signature") != input_signature:
     for key in [
         "mf_results", "mf_summary", "mf_input", "mf_input_mode", "mf_mode",
-        "mf_results_page", "mf_pathology_filter",
+        "mf_pathology_filter",
     ]:
         st.session_state.pop(key, None)
     st.session_state["mf_input_signature"] = input_signature
@@ -338,7 +339,7 @@ for status_column, status_code in zip(status_columns, OPEN_STATUSES):
 status_signature = tuple(selected_statuses)
 if st.session_state.get("mf_status_signature") != status_signature:
     for key in [
-        "mf_results", "mf_summary", "mf_input", "mf_input_mode", "mf_results_page",
+        "mf_results", "mf_summary", "mf_input", "mf_input_mode",
         "mf_pathology_filter",
     ]:
         st.session_state.pop(key, None)
@@ -349,7 +350,6 @@ if not selected_statuses:
 
 run_disabled = input_df is None or input_df.empty or not selected_statuses
 if st.button("Avvia ricerca", type="primary", use_container_width=True, disabled=run_disabled):
-    st.session_state["mf_results_page"] = 1
     st.session_state.pop("mf_pathology_filter", None)
     progress = st.progress(0)
     status_text = st.empty()
@@ -418,13 +418,9 @@ if results is not None and summary is not None:
         visible_rows = 15
         pathology_options = get_pathology_options(flat)
 
-        # Compact control row: page selector, pathology filter, then exports at far right.
-        control_cols = st.columns(
-            [0.85, 1.7, 2.7, 0.9, 0.9],
-            gap="small",
-            vertical_alignment="bottom",
-        )
-        with control_cols[1]:
+        # Keep the existing pathology selection and export buttons above the results grid.
+        control_cols = st.columns([3.2, 0.9, 0.9], gap="small", vertical_alignment="bottom")
+        with control_cols[0]:
             if pathology_options:
                 st.multiselect(
                     "Patologie",
@@ -440,39 +436,80 @@ if results is not None and summary is not None:
                     placeholder="Nessuna patologia disponibile",
                 )
 
+        excel_slot = control_cols[1].empty()
+        csv_slot = control_cols[2].empty()
+
         selected_pathologies = st.session_state.get("mf_pathology_filter", []) or []
         filtered_rows = filter_rows_by_pathology(flat, selected_pathologies)
         display_to_show = pd.DataFrame(
             filtered_rows,
             columns=list(flat[0].keys()) if flat else cols,
-        )
-        total_result_pages = max(1, math.ceil(len(display_to_show) / rows_per_page))
-        st.markdown(
-            f"**Pagina risultati** ({rows_per_page} righe per pagina; "
-            f"{total_result_pages} pagine totali)"
+        )[cols]
+
+        # The study-name filter is part of the Titolo column header menu in AgGrid.
+        # Its client-side text filter searches the full pathology-filtered dataset.
+        grid_options = build_results_grid_options(cols, page_size=rows_per_page)
+        # Keep the ClinicalTrials.gov destination clickable in the replacement grid.
+        url_renderer = JsCode('''            function(params) {
+                if (!params.value) return "";
+                const anchor = document.createElement("a");
+                anchor.href = String(params.value);
+                anchor.target = "_blank";
+                anchor.rel = "noopener noreferrer";
+                anchor.textContent = "Apri trial";
+                anchor.style.color = "#A8D66D";
+                return anchor;
+            }
+        ''')
+        for column_def in grid_options["columnDefs"]:
+            if column_def.get("field") == "URL":
+                column_def["cellRenderer"] = url_renderer
+        grid_height = visible_rows * 35 + 38 + 46
+        pathology_token = hashlib.sha256(
+            "|".join(sorted(selected_pathologies)).encode("utf-8")
+        ).hexdigest()[:10]
+        results_token = str(pd.util.hash_pandas_object(display_to_show, index=True).sum())
+        grid_key = f"mf_results_grid_{input_signature[:8]}_{pathology_token}_{results_token[:10]}"
+
+        grid_response = AgGrid(
+            display_to_show,
+            gridOptions=grid_options,
+            height=grid_height,
+            theme="streamlit",
+            custom_css={
+                ".ag-root-wrapper": {"background-color": "#000000", "border": "1px solid #333333"},
+                ".ag-header": {"background-color": "#111111", "color": "#FFFFFF"},
+                ".ag-header-cell-text": {"color": "#FFFFFF", "font-weight": "600"},
+                ".ag-cell": {"color": "#FFFFFF", "font-size": "13px"},
+                ".ag-row": {"background-color": "#050505", "border-bottom": "1px solid #262626"},
+                ".ag-row-odd": {"background-color": "#111111"},
+                ".ag-paging-panel": {"background-color": "#101010", "color": "#FFFFFF"},
+                ".ag-menu": {"background-color": "#111111", "color": "#FFFFFF"},
+                ".ag-menu-option-text": {"color": "#FFFFFF"},
+                ".ag-input-field-input": {"background-color": "#202020", "color": "#FFFFFF"},
+                ".ag-text-field-input": {"background-color": "#202020", "color": "#FFFFFF"},
+            },
+            data_return_mode=DataReturnMode.FILTERED_AND_SORTED,
+            update_on=["filterChanged", "sortChanged"],
+            allow_unsafe_jscode=True,
+            enable_enterprise_modules=False,
+            key=grid_key,
+            show_toolbar=False,
+            show_search=False,
+            show_download_button=False,
         )
 
-        with control_cols[0]:
-            current_page = int(st.session_state.get("mf_results_page", 1))
-            if current_page > total_result_pages:
-                current_page = 1
-                st.session_state["mf_results_page"] = 1
-            selected_result_page = st.number_input(
-                "Pagina",
-                min_value=1,
-                max_value=total_result_pages,
-                value=current_page,
-                step=1,
-                key="mf_results_page",
-            )
+        export_df = extract_grid_dataframe(grid_response, display_to_show)
+        # The returned grid data is filtered and sorted; preserve the intended visible column order.
+        export_df = export_df.reindex(columns=cols)
 
         output = BytesIO()
         with pd.ExcelWriter(output, engine="openpyxl") as writer:
-            display_to_show[cols].to_excel(writer, sheet_name="Matches", index=False)
+            export_df.to_excel(writer, sheet_name="Matches", index=False)
             st.session_state["mf_input"].to_excel(writer, sheet_name="Input", index=False)
             pd.DataFrame(summary["search_log"]).to_excel(writer, sheet_name="Search log", index=False)
             pd.DataFrame(summary["query_errors"]).to_excel(writer, sheet_name="Query errors", index=False)
-        with control_cols[3]:
+        with excel_slot.container():
             st.download_button(
                 "Esporta Excel",
                 data=output.getvalue(),
@@ -482,8 +519,8 @@ if results is not None and summary is not None:
                 use_container_width=True,
                 key="mf_export_excel",
             )
-        csv_bytes = display_to_show[cols].to_csv(index=False).encode("utf-8-sig")
-        with control_cols[4]:
+        csv_bytes = export_df.to_csv(index=False).encode("utf-8-sig")
+        with csv_slot.container():
             st.download_button(
                 "Esporta CSV",
                 data=csv_bytes,
@@ -494,18 +531,6 @@ if results is not None and summary is not None:
                 key="mf_export_csv",
             )
 
-        start_row = (int(selected_result_page) - 1) * rows_per_page
-        end_row = min(start_row + rows_per_page, len(display_to_show))
-        if len(display_to_show):
-            st.dataframe(
-                display_to_show.iloc[start_row:end_row][cols],
-                use_container_width=True,
-                hide_index=True,
-                height=visible_rows * 35 + 40,
-                column_config={"URL": st.column_config.LinkColumn("ClinicalTrials.gov", display_text="Apri trial")},
-            )
-        else:
-            st.info("Nessuno studio corrisponde alla patologia selezionata.")
     else:
         st.info("Nessuna corrispondenza testuale trovata nei record recuperati. Questo non dimostra l'assenza di trial pertinenti: la nomenclatura delle varianti nei registri non è uniforme.")
 

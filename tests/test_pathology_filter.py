@@ -61,3 +61,28 @@ def test_pathology_selection_is_case_insensitive():
 def test_empty_pathology_values_do_not_match_a_selected_condition():
     filtered = filter_rows_by_pathology(_rows(), ["Liver Cancer"])
     assert [row["NCT ID"] for row in filtered] == ["NCT3"]
+
+
+def test_filter_rows_by_study_name_matches_title_case_insensitively():
+    from pathology_filter import filter_rows_by_study_name
+
+    rows = _rows()
+    rows[0]["Titolo"] = "A Phase 2 Study in Cholangiocarcinoma"
+    rows[1]["Titolo"] = "Pancreatic Cancer Trial"
+    assert [row["NCT ID"] for row in filter_rows_by_study_name(rows, "CHOLANGIO")] == ["NCT1"]
+
+
+def test_filter_rows_by_study_name_also_matches_nct_id():
+    from pathology_filter import filter_rows_by_study_name
+
+    rows = _rows()
+    rows[2]["NCT ID"] = "NCT01234567"
+    assert [row["NCT ID"] for row in filter_rows_by_study_name(rows, "nct0123")] == ["NCT01234567"]
+
+
+def test_empty_study_name_filter_returns_all_rows():
+    from pathology_filter import filter_rows_by_study_name
+
+    rows = _rows()
+    assert filter_rows_by_study_name(rows, "") == rows
+    assert filter_rows_by_study_name(rows, None) == rows

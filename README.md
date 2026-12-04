@@ -1,6 +1,6 @@
-# Mutation Finder v1.9
+# Mutation Finder v1.11
 
-Applicazione Streamlit per cercare su ClinicalTrials.gov studi interventistici con almeno un centro in Italia, sulla base di geni e varianti molecolari. Dopo la ricerca, i risultati possono essere filtrati usando le singole patologie riportate da ClinicalTrials.gov.
+Applicazione Streamlit per cercare su ClinicalTrials.gov studi interventistici con almeno un centro in Italia, sulla base di geni e varianti molecolari.
 
 ## Ricerca molecolare
 
@@ -9,7 +9,8 @@ Applicazione Streamlit per cercare su ClinicalTrials.gov studi interventistici c
 - **Stato:** selezionabile tramite cinque checkbox (`RECRUITING`, `NOT_YET_RECRUITING`, `ENROLLING_BY_INVITATION`, `ACTIVE_NOT_RECRUITING`, `SUSPENDED`).
 - **Ambito:** pan-tumorale; nessun filtro per istologia o plausibilità biologica.
 - **Matching:** variante esatta (cDNA/proteica e alias) e gene-level.
-- **Paginazione:** la ricerca segue i `nextPageToken` fino all'ultima pagina disponibile.
+- **Deduplicazione:** una riga per combinazione NCT ID + gene + tipo di matching. Le varianti esatte multiple dello stesso gene vengono raggruppate; le righe Gene-level restano separate e non mostrano varianti.
+- **Paginazione API:** la ricerca segue i `nextPageToken` fino all'ultima pagina disponibile.
 
 ## Filtro per patologia
 
@@ -21,17 +22,34 @@ Dopo la ricerca molecolare, l'app raccoglie le singole condizioni indicate nella
 - Con la selezione vuota vengono mostrati tutti i risultati.
 - Il filtro agisce sui risultati già recuperati e non effettua nuove chiamate a ClinicalTrials.gov.
 
+## Filtro del titolo nella tabella
+
+La tabella dei risultati usa **streamlit-aggrid** al posto del dataframe nativo di Streamlit, perché quest'ultimo non consente di aggiungere un filtro testuale personalizzato al menu dell'intestazione.
+
+- Nella colonna **Titolo** è disponibile l'icona del filtro nell'intestazione.
+- Cliccando l'icona si apre il filtro testuale `Contains`, nel quale inserire una parte del nome dello studio.
+- Il filtro è applicato a tutti i risultati della patologia selezionata, non soltanto alla pagina attualmente visibile.
+- Le esportazioni Excel e CSV includono le righe filtrate e rispettano l'ordinamento corrente.
+- Gli altri campi mantengono l'ordinamento per colonna; non hanno un filtro testuale dedicato.
+
+**Nota sull'interfaccia:** il filtro viene aperto dall'icona dedicata nell'intestazione della colonna Titolo. Non è un elemento aggiunto al menu contestuale nativo di `st.dataframe`, che non è personalizzabile; la tabella usa quindi un componente grid dedicato.
+
 ## Tabella ed esportazione
 
-- 60 risultati per pagina.
-- Riquadro della tabella dimensionato per mostrare circa 15 righe contemporaneamente; le righe restanti della pagina sono consultabili scorrendo nel riquadro.
-- Il selettore della pagina e il filtro per patologia sono affiancati nella barra dei controlli.
-- I pulsanti di esportazione Excel e CSV sono posizionati all’estrema destra della stessa barra.
-- Le esportazioni Excel e CSV includono tutti i risultati corrispondenti al filtro per patologia selezionato, non soltanto la pagina visualizzata.
+- 60 risultati per pagina, con paginazione integrata nella tabella.
+- Riquadro dimensionato per mostrare circa 15 righe contemporaneamente; le righe restanti della pagina sono consultabili scorrendo nel riquadro.
+- Il filtro per patologia e i pulsanti Excel/CSV restano nella barra sopra la tabella.
+- I collegamenti ClinicalTrials.gov restano cliccabili nella colonna finale.
+
+## Aspetto grafico
+
+- Tema scuro fisso, sfondo nero, testo bianco e accento verde tenue.
+- Sfondo con illustrazioni di kiwi in `assets/kiwi_background.png`.
+- La configurazione del tema si trova in `.streamlit/config.toml`.
 
 ## Avvio su macOS
 
-Richiede Python 3.9 o successivo.
+Richiede Python 3.10 o successivo per `streamlit-aggrid`.
 
 ```bash
 python3 -m venv .venv
@@ -42,10 +60,11 @@ streamlit run app.py
 
 ## Dipendenze
 
-- streamlit
-- pandas
-- requests
-- openpyxl
+- `streamlit`
+- `pandas`
+- `requests`
+- `openpyxl`
+- `streamlit-aggrid==1.2.1.post2`
 
 ## Test automatici
 
@@ -54,43 +73,3 @@ Eseguire dalla cartella `mutation_finder`:
 ```bash
 python -m pytest -q
 ```
-
-
-## Aspetto grafico
-
-La versione 1.2 ha introdotto lo sfondo nero con illustrazioni di kiwi in verde `#B0FF32`. Le linee dell'immagine sono state assottigliate e l'opacità del tratto è stata ridotta all'80%. Le maschere nere dietro le aree testuali mantengono leggibili i contenuti. La barra dei controlli allinea verticalmente il selettore pagina, il filtro per patologia e i pulsanti di esportazione. La tabella mostra circa 15 righe nel riquadro e mantiene 60 risultati per pagina. I pulsanti principali e le selezioni utilizzano un verde più tenue. L’immagine è inclusa in `assets/kiwi_background.png`.
-
-
-## Intestazione e stile dei controlli (v1.5)
-
-- Titolo `Mutation Finder v1.5` posizionato nella parte alta della pagina; rimossa la decorazione superiore di Streamlit.
-- Sottotitolo aggiornato in `Ricerca di trial su ClinicalTrials.gov`, allineato al titolo e più vicino ad esso.
-- Checkbox selezionate e pulsanti `Avvia ricerca`, `Esporta Excel` ed `Esporta CSV` utilizzano il verde tenue `#A8D66D`, con testo nero.
-- Le maschere nere per la leggibilità non vengono applicate all'interno delle etichette dei pulsanti.
-
-
-## Dimensioni dei controlli e titoli delle sezioni (v1.6)
-
-- I pulsanti `Esporta Excel` ed `Esporta CSV` hanno la stessa larghezza, leggermente ridotta rispetto alla versione precedente.
-- Il menu `Patologie` occupa circa metà della larghezza precedente.
-- Rimossa la numerazione dai titoli delle sezioni.
-
-
-## Contrasto del testo (v1.7)
-
-- Il testo ordinario dell'interfaccia, incluse intestazioni, descrizioni, etichette, checkbox, selezioni, metriche e testo della tabella, utilizza il bianco puro `#FFFFFF` per migliorare il contrasto sullo sfondo nero.
-- I testi dei pulsanti mantengono il colore scuro già previsto sul verde tenue, per conservare il contrasto dei controlli principali.
-
-
-### v1.8
-- Il messaggio di riconoscimento della tabella molecolare mantiene un solo banner verde: rimosso lo sfondo nero interno al testo dell’avviso.
-
-
-## Identità grafica uniforme (v1.9)
-
-- Aggiunta `.streamlit/config.toml` con tema scuro fisso, sfondo nero, testo bianco e accento verde tenue: l'aspetto iniziale non dipende più dalle preferenze di tema del sistema operativo o del browser.
-- `color-scheme: dark` viene applicato anche ai controlli nativi del browser.
-- I banner di riconoscimento della lista di geni e della tabella molecolare hanno colori definiti esplicitamente, evitando differenze tra temi chiari e scuri.
-- Nei risultati e nelle esportazioni, la colonna `Variante cDNA` viene lasciata vuota per le righe con matching `Gene-level`; il valore resta disponibile nel profilo di input e nel motore di matching.
-
-Per il deployment, mantenere `.streamlit/config.toml` nella directory `.streamlit` alla radice della repository, accanto a `app.py`.

@@ -57,3 +57,21 @@ def filter_rows_by_pathology(
         if row_pathologies.intersection(selected):
             filtered.append(row)
     return filtered
+
+
+def filter_rows_by_study_name(
+    rows: Sequence[Mapping[str, object]],
+    query: str | None = None,
+) -> list[Mapping[str, object]]:
+    """Filter study rows by a case-insensitive substring in title or NCT ID."""
+    needle = str(query or "").strip().casefold()
+    if not needle:
+        return list(rows)
+
+    filtered = []
+    for row in rows:
+        title = str(row.get("Titolo", "") or "").casefold()
+        nct_id = str(row.get("NCT ID", "") or "").casefold()
+        if needle in title or needle in nct_id:
+            filtered.append(row)
+    return filtered
