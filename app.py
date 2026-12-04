@@ -37,10 +37,10 @@ if _background_path.exists():
         :root {{ color-scheme: dark !important; }}
         html, body, [data-testid="stAppViewContainer"], .stApp {{
             color-scheme: dark !important;
-            background-color: #000000 !important;
+            background-color: #303030 !important;
         }}
         .stApp {{
-            background-color: #000000 !important;
+            background-color: #303030 !important;
             background-image: url(\"data:image/png;base64,{_background_base64}\") !important;
             background-position: center center;
             background-repeat: no-repeat;
@@ -50,6 +50,29 @@ if _background_path.exists():
         [data-testid=\"stAppViewContainer\"],
         [data-testid=\"stMain\"] {{
             background: transparent !important;
+        }}
+
+        /* One continuous central black panel; the decorative anthracite margins remain visible. */
+        [data-testid="stMain"] .block-container {{
+            position: relative !important;
+            isolation: isolate !important;
+        }}
+        [data-testid="stMain"] .block-container::before {{
+            content: "";
+            position: absolute;
+            z-index: -1;
+            pointer-events: none;
+            top: 0;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: min(94vw, 1600px);
+            background: rgba(0, 0, 0, 0.90);
+        }}
+        @media (max-width: 700px) {{
+            [data-testid="stMain"] .block-container::before {{
+                width: calc(100% - 16px);
+            }}
         }}
         /* Remove the thin Streamlit top decoration/header rules and lift the title. */
         [data-testid=\"stDecoration\"] {{ display: none !important; }}

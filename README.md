@@ -1,4 +1,4 @@
-# Mutation Finder v1.15
+# Mutation Finder v1.16
 
 Applicazione Streamlit per cercare su ClinicalTrials.gov studi interventistici in tutto il mondo, sulla base di geni e varianti molecolari.
 
@@ -51,8 +51,10 @@ La tabella dei risultati usa **streamlit-aggrid** al posto del dataframe nativo 
 
 ## Aspetto grafico
 
-- Tema scuro fisso, sfondo nero, testo bianco e accento verde tenue.
-- Sfondo con illustrazioni di kiwi in `assets/kiwi_background.png`.
+- Tema scuro fisso, indipendente dalle preferenze del sistema operativo e del browser.
+- Sfondo esterno antracite (`#303030`) con illustrazioni decorative trasparenti in `assets/kiwi_background.png`.
+- Pannello centrale nero con opacità del 90%, continuo lungo tutta l'altezza della pagina; i margini laterali decorati restano visibili durante lo scorrimento.
+- Testo bianco e accento verde tenue.
 - La configurazione del tema si trova in `.streamlit/config.toml`.
 
 ## Avvio su macOS
@@ -101,3 +103,7 @@ Rimosso il filtro geografico Italia dalle query e dai controlli locali. La ricer
 ### v1.15 – Selezione per macro-area geografica
 
 Aggiunti in Impostazioni i checkbox `Italia`, `Europa` e `Resto del mondo`, selezionati inizialmente. Europa è definita geograficamente, non secondo l'UE. Il filtro viene applicato localmente ai trial e alle sedi già recuperati; il menu `Paesi dei centri` continua a consentire un ulteriore filtro per singolo Paese.
+
+### v1.16 – Pannello centrale continuo
+
+Lo sfondo esterno passa ad antracite; aggiunto un pannello nero al 90% di opacità dietro l'intero contenuto della pagina, esteso per tutta l'altezza del contenitore principale. Il motivo decorativo rimane visibile nei margini laterali durante lo scorrimento. Nessuna modifica ai controlli, al layout interno, ai filtri o al motore di ricerca.
