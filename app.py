@@ -3,34 +3,17 @@ from __future__ import annotations
 from io import BytesIO
 import hashlib
 import math
-import os
 
 import pandas as pd
 import streamlit as st
 
 from input_parser import parse_pasted_input
 from mutation_finder_core import OPEN_STATUSES, result_rows_for_export, search_mutations
-from pathology_matching import (
-    ALL_PATHOLOGY_LABELS,
-    GEMINI_MODEL,
-    analyze_pathology,
-)
+from pathology_filter import filter_rows_by_pathology, get_pathology_options
 
 st.set_page_config(page_title="Mutation Finder", page_icon="🧬", layout="wide")
 
-
-def _get_gemini_api_key() -> str:
-    """Read the Gemini key from Streamlit Secrets or an environment variable."""
-    try:
-        value = st.secrets.get("GEMINI_API_KEY", "")
-        if value:
-            return str(value).strip()
-    except Exception:
-        pass
-    return os.environ.get("GEMINI_API_KEY", "").strip()
-
-
-st.title("Mutation Finder v1.0")
+st.title("Mutation Finder v1.1")
 st.caption("Ricerca di trial interventional con almeno un centro in Italia su ClinicalTrials.gov")
 
 with st.expander("Come funziona il matching", expanded=False):
@@ -64,12 +47,12 @@ pasted_text = st.text_area(
     placeholder=placeholder,
 )
 
-# Avoid showing results from an earlier profile after the user pastes a new one.
+# Clear results and the pathology filter when a new molecular input is pasted.
 input_signature = hashlib.sha256(pasted_text.encode("utf-8")).hexdigest()
 if st.session_state.get("mf_input_signature") != input_signature:
     for key in [
-        "mf_results", "mf_summary", "mf_input", "mf_input_mode", "mf_mode", "mf_results_page",
-        "mf_pathology_results", "mf_pathology_errors", "mf_pathology_signature",
+        "mf_results", "mf_summary", "mf_input", "mf_input_mode", "mf_mode",
+        "mf_results_page", "mf_pathology_filter",
     ]:
         st.session_state.pop(key, None)
     st.session_state["mf_input_signature"] = input_signature
@@ -120,7 +103,7 @@ status_signature = tuple(selected_statuses)
 if st.session_state.get("mf_status_signature") != status_signature:
     for key in [
         "mf_results", "mf_summary", "mf_input", "mf_input_mode", "mf_results_page",
-        "mf_pathology_results", "mf_pathology_errors", "mf_pathology_signature",
+        "mf_pathology_filter",
     ]:
         st.session_state.pop(key, None)
     st.session_state["mf_status_signature"] = status_signature
@@ -131,8 +114,7 @@ if not selected_statuses:
 run_disabled = input_df is None or input_df.empty or not selected_statuses
 if st.button("Avvia ricerca", type="primary", use_container_width=True, disabled=run_disabled):
     st.session_state["mf_results_page"] = 1
-    for key in ["mf_pathology_results", "mf_pathology_errors", "mf_pathology_signature"]:
-        st.session_state.pop(key, None)
+    st.session_state.pop("mf_pathology_filter", None)
     progress = st.progress(0)
     status_text = st.empty()
 
@@ -181,118 +163,26 @@ if results is not None and summary is not None:
             "In presenza di errori, la ricerca complessiva non è completa."
         )
 
-    pathology_results = st.session_state.get("mf_pathology_results")
-    pathology_errors = st.session_state.get("mf_pathology_errors", [])
-
-    if results:
-        st.divider()
-        st.subheader("4. Affina i risultati per istopatologia con AI")
-        st.markdown(
-            "Inserisci la diagnosi istopatologica: l'AI analizzerà **soltanto gli studi già recuperati** "
-            "nella fase molecolare. Non verranno eseguite nuove ricerche su ClinicalTrials.gov."
-        )
-        pathology_query = st.text_area(
-            "Diagnosi istopatologica",
-            key="mf_pathology_query_input",
-            height=90,
-            placeholder="Es. Colangiocarcinoma intraepatico a piccoli dotti",
-        )
-        pathology_signature = hashlib.sha256(pathology_query.strip().encode("utf-8")).hexdigest()
-        if st.session_state.get("mf_pathology_signature") not in (None, pathology_signature):
-            st.session_state.pop("mf_pathology_results", None)
-            st.session_state.pop("mf_pathology_errors", None)
-            pathology_results = None
-            pathology_errors = []
-        gemini_key = _get_gemini_api_key()
-        with st.expander("Configurazione Gemini API", expanded=not bool(gemini_key)):
-            if gemini_key:
-                st.success(f"Chiave API rilevata. Modello configurato: `{GEMINI_MODEL}`.")
-            else:
-                st.markdown(
-                    "Per attivare l'analisi, crea una chiave in [Google AI Studio](https://aistudio.google.com/api-keys) "
-                    "e aggiungila alle **Secrets** dell'app Streamlit."
-                )
-                st.code('GEMINI_API_KEY = "inserisci_la_tua_chiave"', language="toml")
-                st.caption("In Streamlit Cloud: Manage app → Settings → Secrets. Non inserire la chiave nel codice o in GitHub.")
-        analyze_clicked = st.button(
-            "Analizza gli studi con AI",
-            type="primary",
-            use_container_width=True,
-            disabled=(not pathology_query.strip() or not gemini_key),
-        )
-        if analyze_clicked:
-            ai_progress = st.progress(0)
-            ai_status = st.empty()
-
-            def update_ai_progress(done: int, total: int, last_nct: str):
-                ai_progress.progress(done / max(total, 1))
-                ai_status.text(f"Analisi AI: gruppo {done}/{total} completato (ultimo studio: {last_nct}).")
-
-            try:
-                with st.spinner("Gemini sta classificando gli studi già recuperati..."):
-                    pathology_results, pathology_errors = analyze_pathology(
-                        pathology=pathology_query.strip(),
-                        results=results,
-                        api_key=gemini_key,
-                        progress_callback=update_ai_progress,
-                    )
-                st.session_state["mf_pathology_results"] = pathology_results
-                st.session_state["mf_pathology_errors"] = pathology_errors
-                st.session_state["mf_pathology_signature"] = pathology_signature
-                ai_progress.progress(1.0)
-                ai_status.text("Analisi istopatologica completata.")
-            except Exception as exc:
-                st.error(f"Errore durante l'analisi AI: {exc}")
-
-        pathology_results = st.session_state.get("mf_pathology_results")
-        pathology_errors = st.session_state.get("mf_pathology_errors", [])
-        if pathology_results:
-            counts = {label: 0 for label in ALL_PATHOLOGY_LABELS}
-            for item in pathology_results.values():
-                category = item.get("Matching istopatologico", "Non valutato")
-                counts[category] = counts.get(category, 0) + 1
-            st.markdown("**Riepilogo matching istopatologico**")
-            metric_cols = st.columns(5)
-            for col, label in zip(metric_cols, ALL_PATHOLOGY_LABELS):
-                col.metric(label, counts.get(label, 0))
-            if pathology_errors:
-                st.warning(
-                    f"{len(pathology_errors)} gruppi non sono stati analizzati correttamente. "
-                    "Gli studi interessati sono marcati come 'Non valutato'."
-                )
-                with st.expander("Dettaglio errori dell'analisi AI"):
-                    st.dataframe(pd.DataFrame(pathology_errors), use_container_width=True, hide_index=True)
-
     if results:
         flat = result_rows_for_export(results)
-        display = pd.DataFrame(flat)
         preferred = [
             "Matching", "Gene", "Variante cDNA", "NCT ID", "Patologie", "Titolo",
             "Stato (IT)", "Fase", "Interventi", "Variante esatta nei criteri",
             "Gene nei criteri", "Città dei centri", "Centri (max 10)",
             "Ultimo aggiornamento", "URL",
         ]
-        cols = [c for c in preferred if c in display.columns]
+        cols = [c for c in preferred if c in (flat[0].keys() if flat else [])]
 
-        pathology_results = st.session_state.get("mf_pathology_results")
-        if pathology_results:
-            for column in ["Matching istopatologico", "Motivazione AI", "Evidenza AI"]:
-                display[column] = display["NCT ID"].map(
-                    lambda nct, col=column: pathology_results.get(nct, {}).get(col, "Non valutato" if col == "Matching istopatologico" else "")
-                )
-                cols.append(column)
-            selected_pathology_filter = st.selectbox(
-                "Filtra per matching istopatologico",
-                options=["Tutte le categorie"] + ALL_PATHOLOGY_LABELS,
-                index=0,
-            )
-            display_to_show = display if selected_pathology_filter == "Tutte le categorie" else display[
-                display["Matching istopatologico"] == selected_pathology_filter
-            ]
-        else:
-            display_to_show = display
+        pathology_options = get_pathology_options(flat)
+        selected_pathologies = st.session_state.get("mf_pathology_filter", []) or []
+        filtered_rows = filter_rows_by_pathology(flat, selected_pathologies)
+        display_to_show = pd.DataFrame(
+            filtered_rows,
+            columns=list(flat[0].keys()) if flat else cols,
+        )
 
-        rows_per_page = 20
+        rows_per_page = 60
+        visible_rows = 20
         total_result_pages = max(1, math.ceil(len(display_to_show) / rows_per_page))
         st.markdown(
             f"**Pagina risultati** ({rows_per_page} righe per pagina; "
@@ -312,30 +202,39 @@ if results is not None and summary is not None:
                 step=1,
                 key="mf_results_page",
             )
+
         start_row = (int(selected_result_page) - 1) * rows_per_page
         end_row = min(start_row + rows_per_page, len(display_to_show))
         if len(display_to_show):
-            st.caption(f"Visualizzazione righe {start_row + 1:,}–{end_row:,} di {len(display_to_show):,}. L'esportazione include tutti i risultati recuperati.")
             st.dataframe(
                 display_to_show.iloc[start_row:end_row][cols],
                 use_container_width=True,
                 hide_index=True,
+                height=visible_rows * 35 + 40,
                 column_config={"URL": st.column_config.LinkColumn("ClinicalTrials.gov", display_text="Apri trial")},
             )
         else:
-            st.info("Nessuno studio corrisponde al filtro istopatologico selezionato.")
+            st.info("Nessuno studio corrisponde alla patologia selezionata.")
+
+        # The pathology selector is deliberately placed below the result table.
+        st.divider()
+        st.subheader("4. Filtra per patologia")
+        if pathology_options:
+            st.multiselect(
+                "Patologie",
+                options=pathology_options,
+                key="mf_pathology_filter",
+                placeholder="Tutte le patologie",
+            )
+        else:
+            st.multiselect("Patologie", options=[], disabled=True, placeholder="Nessuna patologia disponibile")
 
         output = BytesIO()
         with pd.ExcelWriter(output, engine="openpyxl") as writer:
-            display[cols].to_excel(writer, sheet_name="Matches", index=False)
+            display_to_show[cols].to_excel(writer, sheet_name="Matches", index=False)
             st.session_state["mf_input"].to_excel(writer, sheet_name="Input", index=False)
             pd.DataFrame(summary["search_log"]).to_excel(writer, sheet_name="Search log", index=False)
             pd.DataFrame(summary["query_errors"]).to_excel(writer, sheet_name="Query errors", index=False)
-            if pathology_results:
-                pathology_export = pd.DataFrame([
-                    {"NCT ID": nct, **values} for nct, values in pathology_results.items()
-                ])
-                pathology_export.to_excel(writer, sheet_name="Pathology AI", index=False)
         st.download_button(
             "Esporta risultati Excel",
             data=output.getvalue(),
@@ -343,7 +242,7 @@ if results is not None and summary is not None:
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             type="primary",
         )
-        csv_bytes = display[cols].to_csv(index=False).encode("utf-8-sig")
+        csv_bytes = display_to_show[cols].to_csv(index=False).encode("utf-8-sig")
         st.download_button("Esporta risultati CSV", data=csv_bytes, file_name="mutation_finder_results.csv", mime="text/csv")
     else:
         st.info("Nessuna corrispondenza testuale trovata nei record recuperati. Questo non dimostra l'assenza di trial pertinenti: la nomenclatura delle varianti nei registri non è uniforme.")

@@ -567,16 +567,6 @@ def search_mutations(
                     term_count += 1
                     sections = _study_text_sections(study)
                     meta = _metadata(study)
-                    # Keep a compact, non-exported copy of the exact study text
-                    # needed by the optional second-stage pathology classifier.
-                    meta["_ai_payload"] = {
-                        "title": sections.get("Titolo", ""),
-                        "conditions": sections.get("Patologie", ""),
-                        "brief_summary": sections.get("Sintesi", ""),
-                        "detailed_description": sections.get("Descrizione", ""),
-                        "eligibility_criteria": sections.get("Criteri di eleggibilità", ""),
-                        "interventions": sections.get("Interventi", ""),
-                    }
                     for _, row in input_df.iterrows():
                         match = _match_row_to_study(row.to_dict(), sections)
                         if match is None:
@@ -651,7 +641,7 @@ def result_rows_for_export(results: list[dict]) -> list[dict]:
     """Flatten location lists for Excel/CSV exports."""
     flattened = []
     for row in results:
-        # Internal underscore-prefixed fields (e.g. _ai_payload) are never exported.
+        # Internal underscore-prefixed fields are never exported.
         item = {k: v for k, v in row.items() if k != "locations" and not str(k).startswith("_")}
         locs = row.get("locations", []) or []
         countries = sorted({x.get("country", "") for x in locs if x.get("country")})
