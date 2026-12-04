@@ -66,8 +66,8 @@ if _background_path.exists():
             bottom: 0;
             left: 50%;
             transform: translateX(-50%);
-            width: min(94vw, 1600px);
-            background: rgba(0, 0, 0, 0.90);
+            width: min(98vw, 1750px);
+            background: rgba(0, 0, 0, 0.80);
         }}
         @media (max-width: 700px) {{
             [data-testid="stMain"] .block-container::before {{
@@ -76,7 +76,7 @@ if _background_path.exists():
         }}
         /* Remove Streamlit's reserved top header space and move the full page content upward.
            Adjust --mf-main-top-offset below to fine-tune the vertical position. */
-        :root {{ --mf-main-top-offset: -2.25rem; }}
+        :root {{ --mf-main-top-offset: -1rem; }}
         [data-testid="stDecoration"] {{
             display: none !important;
             height: 0 !important;
