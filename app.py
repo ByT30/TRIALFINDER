@@ -94,13 +94,6 @@ if _background_path.exists():
             border: 0 !important;
             outline: 0 !important;
         }}
-        header[data-testid="stHeader"],
-        [data-testid="stToolbar"] {{
-        position: fixed !important;
-        top: -348px !important;
-        right: 24px !important;
-        z-index: 999999 !important;
-        }}
         [data-testid="stAppViewContainer"],
         [data-testid="stMain"] {{
             padding-top: 0 !important;
