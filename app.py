@@ -76,7 +76,7 @@ if _background_path.exists():
         }}
         /* Remove Streamlit's reserved top header space and move the full page content upward.
            Adjust --mf-main-top-offset below to fine-tune the vertical position. */
-        :root {{ --mf-main-top-offset: 0.25rem; }}
+        :root {{ --mf-main-top-offset: -0.25rem; }}
         [data-testid="stDecoration"] {{
             display: none !important;
             height: 0 !important;
@@ -94,6 +94,17 @@ if _background_path.exists():
             border: 0 !important;
             outline: 0 !important;
         }}
+        header[data-testid="stHeader"] {{
+        overflow: visible !important;
+        }}
+
+        [data-testid="stToolbar"] {{
+        position: fixed !important;
+        top: 12px !important;
+        right: 24px !important;
+        z-index: 999999 !important;
+        }}
+        
         [data-testid="stAppViewContainer"],
         [data-testid="stMain"] {{
             padding-top: 0 !important;
