@@ -66,7 +66,7 @@ if _background_path.exists():
             bottom: 0;
             left: 50%;
             transform: translateX(-50%);
-            width: min(96vw, 1400px);
+            width: min(96vw, 1500px);
             background: rgba(0, 0, 0, 0.60);
         }}
         @media (max-width: 700px) {{
