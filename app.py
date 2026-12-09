@@ -27,7 +27,7 @@ from results_grid import (
 st.set_page_config(page_title="Mutation Finder", page_icon="🧬", layout="wide")
 
 # Background only: keep all existing Streamlit widgets, panels, and selections unchanged.
-_background_path = Path(__file__).parent / "assets" / "kiwi_background.png"
+_background_path = Path(__file__).parent / "kiwi_background.png"
 if _background_path.exists():
     _background_base64 = base64.b64encode(_background_path.read_bytes()).decode("ascii")
     st.markdown(
