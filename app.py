@@ -76,7 +76,7 @@ if _background_path.exists():
         }}
         /* Remove Streamlit's reserved top header space and move the full page content upward.
            Adjust --mf-main-top-offset below to fine-tune the vertical position. */
-        :root {{ --mf-main-top-offset: -0.05rem; }}
+        :root {{ --mf-main-top-offset: +2.05rem; }}
         [data-testid="stDecoration"] {{
             display: none !important;
             height: 0 !important;
