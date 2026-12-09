@@ -100,7 +100,7 @@ if _background_path.exists():
 
         [data-testid="stToolbar"] {{
         position: fixed !important;
-        top: 12px !important;
+        top: 8px !important;
         right: 24px !important;
         z-index: 999999 !important;
         }}
