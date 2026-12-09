@@ -94,7 +94,7 @@ if _background_path.exists():
             border: 0 !important;
             outline: 0 !important;
         }}
-        header[data-testid="stHeader"] {{
+        header[data-testid="stHeader"], {{
         overflow: visible !important;
         }}
 
