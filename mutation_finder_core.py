@@ -71,16 +71,16 @@ AA3_TO_1 = {
 HEADER_ALIASES = {
     "gene": {"gene", "genesymbol", "symbol", "genename"},
     "cdna": {
-        "variantecdna", "variantacdna", "cdna", "cdnavariant", "hgvs_c",
+        "variantecdna", "variantacdna", "variantcdna", "cdna", "cdnavariant", "hgvs_c",
         "hgvs_coding", "codingvariant", "variantcoding",
     },
     "protein": {
-        "varianteaminoacidica", "varianteaminoacidica", "proteinvariant",
+        "varianteaminoacidica", "mutationaa", "proteinvariant",
         "aminoacidvariant", "protein", "hgvs_p", "hgvsprotein",
     },
     "vaf": {"frequenzaallelica", "vaf", "allelefrequency", "variantallelefrequency"},
     "classification": {"classificazione", "classification", "clinicalsignificance", "pathogenicity"},
-    "escat": {"escat", "escatclassification", "escatlevel"},
+    "escat": {"escat", "escatclassification", "escatlevel", "escatclass"},
 }
 
 
