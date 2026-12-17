@@ -1,4 +1,16 @@
-# Mutation Finder v1.17
+# Mutation Finder
+
+## v1.18
+- La colonna URL è stata spostata all’inizio della tabella.
+- L’URL è rappresentato da un’icona cliccabile in una colonna fissa larga 64 px.
+- Il collegamento apre lo studio ufficiale ClinicalTrials.gov in una nuova scheda.
+
+
+##
+- La colonna URL è la prima colonna, larga 64 px, con collegamento esterno compatto cliccabile.
+- Il link apre lo studio ufficiale ClinicalTrials.gov in una nuova scheda.
+- La colonna URL mantiene il filtro testuale nell’intestazione.
+
 
 Applicazione Streamlit per cercare su ClinicalTrials.gov studi interventistici in tutto il mondo, sulla base di geni e varianti molecolari.
 

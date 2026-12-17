@@ -27,7 +27,7 @@ from results_grid import (
 st.set_page_config(page_title="Mutation Finder", page_icon="🧬", layout="wide")
 
 # Background only: keep all existing Streamlit widgets, panels, and selections unchanged.
-_background_path = Path(__file__).parent / "kiwi_background.png"
+_background_path = Path(__file__).parent / "assets" / "kiwi_background.png"
 if _background_path.exists():
     _background_base64 = base64.b64encode(_background_path.read_bytes()).decode("ascii")
     st.markdown(
@@ -66,8 +66,8 @@ if _background_path.exists():
             bottom: 0;
             left: 50%;
             transform: translateX(-50%);
-            width: min(95vw, 1600px);
-            background: rgba(0, 0, 0, 0.60);
+            width: min(94vw, 1600px);
+            background: rgba(0, 0, 0, 0.90);
         }}
         @media (max-width: 700px) {{
             [data-testid="stMain"] .block-container::before {{
@@ -76,7 +76,7 @@ if _background_path.exists():
         }}
         /* Remove Streamlit's reserved top header space and move the full page content upward.
            Adjust --mf-main-top-offset below to fine-tune the vertical position. */
-        :root {{ --mf-main-top-offset: +2.05rem; }}
+        :root {{ --mf-main-top-offset: -1rem; }}
         [data-testid="stDecoration"] {{
             display: none !important;
             height: 0 !important;
@@ -88,7 +88,7 @@ if _background_path.exists():
             min-height: 0 !important;
             padding: 0 !important;
             margin: 0 !important;
-            overflow: visible !important;
+            overflow: hidden !important;
             background: transparent !important;
             box-shadow: none !important;
             border: 0 !important;
@@ -296,7 +296,7 @@ if _background_path.exists():
         unsafe_allow_html=True,
     )
 
-st.title("Trial Mutation Finder v1.17")
+st.title("Mutation Finder v1.18")
 st.caption("Ricerca di trial su ClinicalTrials.gov")
 
 with st.expander("Come funziona il matching", expanded=False):
@@ -485,10 +485,10 @@ if results is not None and summary is not None:
                 item["Variante cDNA"] = ""
 
         preferred = [
-            "Matching", "Gene", "Variante cDNA", "NCT ID", "Patologie", "Titolo",
+            "URL", "Matching", "Gene", "Variante cDNA", "NCT ID", "Patologie", "Titolo",
             "Stato (IT)", "Fase", "Interventi", "Variante esatta nei criteri",
             "Gene nei criteri", "Città dei centri", "Centri (max 10)",
-            "Ultimo aggiornamento", "URL",
+            "Ultimo aggiornamento",
         ]
         cols = [c for c in preferred if c in (flat[0].keys() if flat else [])]
 
