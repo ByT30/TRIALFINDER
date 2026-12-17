@@ -43,3 +43,36 @@ def test_empty_input_fails():
 def test_tmb_h_only_is_not_a_searchable_gene():
     with pytest.raises(ValueError, match="TMB-H non è incluso"):
         parse_pasted_input("TMB-H")
+
+
+def test_parse_alternative_english_ngs_headers_with_blank_column():
+    text = (
+        "Gene\tVariant.cDNA\tMutation.AA\tAllele frequency\t\tPathogenicity\tESCAT class\n"
+        "NF1\tc.4600C>T\tp.Arg1534Ter (R1534*)\t44%\t\tPathogenic\tIIIA-Cancer repurposing\n"
+        "TP53\tc.321C>G\tp.Tyr107Ter (Y107*)\t46%\t\tPathogenic\tIIIB-Mutation repurposing"
+    )
+    frame, mode = parse_pasted_input(text)
+
+    assert mode == "table"
+    assert list(frame["gene"]) == ["NF1", "TP53"]
+    assert list(frame["cdna"]) == ["c.4600C>T", "c.321C>G"]
+    assert list(frame["protein"]) == ["p.Arg1534Ter (R1534*)", "p.Tyr107Ter (Y107*)"]
+    assert list(frame["vaf"]) == ["44%", "46%"]
+    assert list(frame["classification"]) == ["Pathogenic", "Pathogenic"]
+    assert list(frame["escat"]) == ["IIIA-Cancer repurposing", "IIIB-Mutation repurposing"]
+
+
+def test_parse_alternative_headers_case_and_punctuation_insensitive():
+    text = (
+        "GENE\tVARIANT.CDNA\tMUTATION.AA\tALLELE FREQUENCY\tPATHOGENICITY\tESCAT CLASS\n"
+        "KRAS\tc.35G>T\tp.Gly12Val\t28%\tPathogenic\tIIA"
+    )
+    frame, mode = parse_pasted_input(text)
+
+    assert mode == "table"
+    assert frame.iloc[0]["gene"] == "KRAS"
+    assert frame.iloc[0]["cdna"] == "c.35G>T"
+    assert frame.iloc[0]["protein"] == "p.Gly12Val"
+    assert frame.iloc[0]["vaf"] == "28%"
+    assert frame.iloc[0]["classification"] == "Pathogenic"
+    assert frame.iloc[0]["escat"] == "IIA"
