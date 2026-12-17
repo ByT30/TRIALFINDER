@@ -27,7 +27,7 @@ from results_grid import (
 st.set_page_config(page_title="Mutation Finder", page_icon="🧬", layout="wide")
 
 # Background only: keep all existing Streamlit widgets, panels, and selections unchanged.
-_background_path = Path(__file__).parent / "assets" / "kiwi_background.png"
+_background_path = Path(__file__).parent / "kiwi_background.png"
 if _background_path.exists():
     _background_base64 = base64.b64encode(_background_path.read_bytes()).decode("ascii")
     st.markdown(
@@ -66,8 +66,8 @@ if _background_path.exists():
             bottom: 0;
             left: 50%;
             transform: translateX(-50%);
-            width: min(94vw, 1600px);
-            background: rgba(0, 0, 0, 0.90);
+            width: min(95vw, 1600px);
+            background: rgba(0, 0, 0, 0.60);
         }}
         @media (max-width: 700px) {{
             [data-testid="stMain"] .block-container::before {{
@@ -76,7 +76,7 @@ if _background_path.exists():
         }}
         /* Remove Streamlit's reserved top header space and move the full page content upward.
            Adjust --mf-main-top-offset below to fine-tune the vertical position. */
-        :root {{ --mf-main-top-offset: -1rem; }}
+        :root {{ --mf-main-top-offset: +2.05rem; }}
         [data-testid="stDecoration"] {{
             display: none !important;
             height: 0 !important;
@@ -88,7 +88,7 @@ if _background_path.exists():
             min-height: 0 !important;
             padding: 0 !important;
             margin: 0 !important;
-            overflow: hidden !important;
+            overflow: visible !important;
             background: transparent !important;
             box-shadow: none !important;
             border: 0 !important;
@@ -296,7 +296,7 @@ if _background_path.exists():
         unsafe_allow_html=True,
     )
 
-st.title("Mutation Finder v1.18")
+st.title("Trial Mutation Finder v1.17")
 st.caption("Ricerca di trial su ClinicalTrials.gov")
 
 with st.expander("Come funziona il matching", expanded=False):
@@ -550,10 +550,49 @@ if results is not None and summary is not None:
         # Every result column has its own client-side text filter in the header.
         # Filters search the full pathology-filtered dataset, not only the visible page.
         grid_options = build_results_grid_options(cols, page_size=rows_per_page)
-        # Keep the ClinicalTrials.gov destination clickable in the replacement grid.
-        url_renderer = JsCode(URL_CELL_RENDERER_JS)
+
+        # Compact first-column link to the official ClinicalTrials.gov record.
+        # Return HTML as a string (not a DOM element) to avoid React error #31
+        # when AG Grid mounts virtualized rows while scrolling.
+        url_renderer = JsCode(r"""
+        function(params) {
+            if (!params.value) return "";
+            const rawUrl = String(params.value).trim();
+            let parsedUrl;
+            try {
+                parsedUrl = new URL(rawUrl);
+            } catch (error) {
+                return "";
+            }
+            if (parsedUrl.protocol !== "https:" || parsedUrl.hostname.toLowerCase() !== "clinicaltrials.gov") {
+                return "";
+            }
+            const safeHref = parsedUrl.href
+                .replace(/&/g, "&amp;")
+                .replace(/\"/g, "&quot;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+            return '<a href="' + safeHref + '" target="_blank" rel="noopener noreferrer" ' +
+                'title="Apri lo studio su ClinicalTrials.gov" aria-label="Apri lo studio su ClinicalTrials.gov" ' +
+                'style="display:inline-flex;align-items:center;justify-content:center;width:100%;' +
+                'color:#A8D66D;text-decoration:none;font-size:19px;font-weight:700;line-height:1;">↗</a>';
+        }
+        """)
         for column_def in grid_options["columnDefs"]:
             if column_def.get("field") == "URL":
+                column_def.update({
+                    "width": 64,
+                    "minWidth": 64,
+                    "maxWidth": 64,
+                    "resizable": False,
+                    "suppressSizeToFit": True,
+                    "cellStyle": {
+                        "textAlign": "center",
+                        "paddingLeft": "0px",
+                        "paddingRight": "0px",
+                    },
+                    "headerTooltip": "Apri lo studio su ClinicalTrials.gov",
+                })
                 column_def["cellRenderer"] = url_renderer
         grid_height = visible_rows * 35 + 38 + 46
         pathology_token = hashlib.sha256(
