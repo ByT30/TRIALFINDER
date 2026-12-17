@@ -8,30 +8,61 @@ import pandas as pd
 
 
 URL_CELL_RENDERER_JS = r"""
-function(params) {
-    if (!params.value) return "";
-    const rawUrl = String(params.value).trim();
-    let parsedUrl;
-    try {
-        parsedUrl = new URL(rawUrl);
-    } catch (error) {
-        return "";
+class UrlCellRenderer {
+    init(params) {
+        // AG Grid expects the class instance to expose getGui(); React must
+        // never receive a raw HTMLAnchorElement as the renderer return value.
+        this.eGui = document.createElement("span");
+        this.eGui.style.display = "inline-flex";
+        this.eGui.style.alignItems = "center";
+        this.eGui.style.justifyContent = "center";
+        this.eGui.style.width = "100%";
+        this.eGui.style.height = "100%";
+
+        const rawUrl = params && params.value != null ? String(params.value).trim() : "";
+        if (!rawUrl) return;
+
+        let parsedUrl;
+        try {
+            parsedUrl = new URL(rawUrl);
+        } catch (error) {
+            return;
+        }
+
+        // Only allow HTTPS links to the official ClinicalTrials.gov domain.
+        if (parsedUrl.protocol !== "https:" || parsedUrl.hostname.toLowerCase() !== "clinicaltrials.gov") {
+            return;
+        }
+
+        const link = document.createElement("a");
+        link.href = parsedUrl.href;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.title = "Apri lo studio su ClinicalTrials.gov";
+        link.setAttribute("aria-label", "Apri lo studio su ClinicalTrials.gov");
+        link.textContent = "↗";
+        link.style.display = "inline-flex";
+        link.style.alignItems = "center";
+        link.style.justifyContent = "center";
+        link.style.width = "100%";
+        link.style.color = "#A8D66D";
+        link.style.textDecoration = "none";
+        link.style.fontSize = "19px";
+        link.style.fontWeight = "700";
+        link.style.lineHeight = "1";
+        link.addEventListener("click", function(event) {
+            event.stopPropagation();
+        });
+        this.eGui.appendChild(link);
     }
-    // Only render links to the official ClinicalTrials.gov study pages.
-    if (parsedUrl.protocol !== "https:" || parsedUrl.hostname.toLowerCase() !== "clinicaltrials.gov") {
-        return "";
+
+    getGui() {
+        return this.eGui;
     }
-    const safeHref = parsedUrl.href
-        .replace(/&/g, "&amp;")
-        .replace(/\"/g, "&quot;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;");
-    // Return HTML markup as a string. Returning an HTMLAnchorElement causes
-    // React error #31 in the Streamlit-AgGrid component when virtualized rows mount.
-    return '<a href="' + safeHref + '" target="_blank" rel="noopener noreferrer" ' +
-        'title="Apri lo studio su ClinicalTrials.gov" aria-label="Apri lo studio su ClinicalTrials.gov" ' +
-        'style="display:inline-flex;align-items:center;justify-content:center;width:100%;' +
-        'color:#A8D66D;text-decoration:none;font-size:19px;font-weight:700;line-height:1;">↗</a>';
+
+    refresh(params) {
+        return false;
+    }
 }
 """
 

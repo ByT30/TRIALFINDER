@@ -551,33 +551,10 @@ if results is not None and summary is not None:
         # Filters search the full pathology-filtered dataset, not only the visible page.
         grid_options = build_results_grid_options(cols, page_size=rows_per_page)
 
-        # Compact first-column link to the official ClinicalTrials.gov record.
-        # Return HTML as a string (not a DOM element) to avoid React error #31
-        # when AG Grid mounts virtualized rows while scrolling.
-        url_renderer = JsCode(r"""
-        function(params) {
-            if (!params.value) return "";
-            const rawUrl = String(params.value).trim();
-            let parsedUrl;
-            try {
-                parsedUrl = new URL(rawUrl);
-            } catch (error) {
-                return "";
-            }
-            if (parsedUrl.protocol !== "https:" || parsedUrl.hostname.toLowerCase() !== "clinicaltrials.gov") {
-                return "";
-            }
-            const safeHref = parsedUrl.href
-                .replace(/&/g, "&amp;")
-                .replace(/\"/g, "&quot;")
-                .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;");
-            return '<a href="' + safeHref + '" target="_blank" rel="noopener noreferrer" ' +
-                'title="Apri lo studio su ClinicalTrials.gov" aria-label="Apri lo studio su ClinicalTrials.gov" ' +
-                'style="display:inline-flex;align-items:center;justify-content:center;width:100%;' +
-                'color:#A8D66D;text-decoration:none;font-size:19px;font-weight:700;line-height:1;">↗</a>';
-        }
-        """)
+        # Use a class-based renderer: streamlit-aggrid otherwise treats returned
+        # HTML strings as cell text, while returning a DOM node directly can cause
+        # React error #31 when virtualized rows are mounted during scrolling.
+        url_renderer = JsCode(URL_CELL_RENDERER_JS)
         for column_def in grid_options["columnDefs"]:
             if column_def.get("field") == "URL":
                 column_def.update({
