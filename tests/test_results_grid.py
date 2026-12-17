@@ -77,3 +77,22 @@ def test_url_cell_renderer_validates_official_https_host():
 
     assert 'parsedUrl.protocol !== "https:"' in URL_CELL_RENDERER_JS
     assert 'parsedUrl.hostname.toLowerCase() !== "clinicaltrials.gov"' in URL_CELL_RENDERER_JS
+
+
+def test_url_column_is_compact_fixed_width_and_first_when_requested():
+    options = build_results_grid_options(["URL", "Matching", "Gene"])
+    assert options["columnDefs"][0]["field"] == "URL"
+    url = options["columnDefs"][0]
+    assert url["width"] == 64
+    assert url["minWidth"] == 64
+    assert url["maxWidth"] == 64
+    assert url["resizable"] is False
+    assert url["filter"] == "agTextColumnFilter"
+
+
+def test_url_renderer_uses_compact_clickable_external_link_symbol():
+    from results_grid import URL_CELL_RENDERER_JS
+
+    assert "↗" in URL_CELL_RENDERER_JS
+    assert "target=\"_blank\"" in URL_CELL_RENDERER_JS
+    assert "aria-label" in URL_CELL_RENDERER_JS
