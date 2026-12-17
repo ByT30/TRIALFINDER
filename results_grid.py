@@ -29,7 +29,9 @@ function(params) {
     // Return HTML markup as a string. Returning an HTMLAnchorElement causes
     // React error #31 in the Streamlit-AgGrid component when virtualized rows mount.
     return '<a href="' + safeHref + '" target="_blank" rel="noopener noreferrer" ' +
-        'style="color:#A8D66D;text-decoration:underline;">Apri trial</a>';
+        'title="Apri lo studio su ClinicalTrials.gov" aria-label="Apri lo studio su ClinicalTrials.gov" ' +
+        'style="display:inline-flex;align-items:center;justify-content:center;width:100%;' +
+        'color:#A8D66D;text-decoration:none;font-size:19px;font-weight:700;line-height:1;">↗</a>';
 }
 """
 
@@ -63,6 +65,29 @@ def build_results_grid_options(columns: Iterable[str], page_size: int = 60) -> d
             "wrapHeaderText": True,
             "autoHeaderHeight": True,
         }
+        if column == "URL":
+            # Keep the link column first and compact (about 1 cm); it remains
+            # filterable through the header menu but cannot be resized wider.
+            definition.update({
+                "width": 64,
+                "minWidth": 64,
+                "maxWidth": 64,
+                "resizable": False,
+                "suppressSizeToFit": True,
+                "cellStyle": {"textAlign": "center", "paddingLeft": "0px", "paddingRight": "0px"},
+                "headerTooltip": "Apri lo studio su ClinicalTrials.gov",
+            })
+        if column == "URL":
+            # Compact first column: clickable link icon, fixed width, still filterable.
+            definition.update({
+                "width": 64,
+                "minWidth": 64,
+                "maxWidth": 64,
+                "resizable": False,
+                "suppressSizeToFit": True,
+                "cellStyle": {"textAlign": "center", "paddingLeft": "0px", "paddingRight": "0px"},
+                "headerTooltip": "Apri lo studio su ClinicalTrials.gov",
+            })
         column_defs.append(definition)
 
     return {
